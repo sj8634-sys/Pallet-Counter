@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>팔레트 상차 카운터</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --a-color: #005da8;
+      --a-bg: #eff6ff;
+      --a-border: #bfdbfe;
+      --b-color: #d97706;
+      --b-bg: #fffbeb;
+      --b-border: #fde68a;
+      --w-color: #92400e;
+      --w-bg: #fef3c7;
+      --w-border: #fcd34d;
+      --imp-color: #7c3aed;
+      --imp-bg: #f5f3ff;
+      --imp-border: #ddd6fe;
+      --s3-color: #e11d48;
+      --s3-bg: rgba(225, 29, 72, 0.08);
+      --s3-border: rgba(225, 29, 72, 0.3);
+      --s1-color: #0284c7;
+      --s1-bg: rgba(2, 132, 199, 0.08);
+      --s1-border: rgba(2, 132, 199, 0.3);
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f17;
+        --surface: #151b26;
+        --surface-2: #1c2432;
+        --border: #263142;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --a-color: #38bdf8;
+        --a-bg: rgba(56, 189, 248, 0.12);
+        --a-border: rgba(56, 189, 248, 0.32);
+        --b-color: #fbbf24;
+        --b-bg: rgba(251, 191, 36, 0.12);
+        --b-border: rgba(251, 191, 36, 0.32);
+        --w-color: #fdba74;
+        --w-bg: rgba(251, 146, 60, 0.12);
+        --w-border: rgba(251, 146, 60, 0.32);
+        --imp-color: #a78bfa;
+        --imp-bg: rgba(167, 139, 250, 0.12);
+        --imp-border: rgba(167, 139, 250, 0.32);
+        --s3-color: #fb7185;
+        --s3-bg: rgba(251, 113, 133, 0.12);
+        --s3-border: rgba(251, 113, 133, 0.32);
+        --s1-color: #38bdf8;
+        --s1-bg: rgba(56, 189, 248, 0.12);
+        --s1-border: rgba(56, 189, 248, 0.32);
+        --danger: #f87171;
+        --danger-bg: rgba(248, 113, 113, 0.14);
+        --success: #34d399;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Top Container Header */
+    .header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .container-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .container-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .container-name-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .edit-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      flex-shrink: 0;
+    }
+
+    .current-total-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .current-total-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .current-total-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.15s ease;
+    }
+
+    .current-total-num.odd-warning {
+      color: var(--danger);
+      font-weight: 900;
+    }
+
+    .current-total-num.odd-warning span {
+      color: var(--danger);
+      font-weight: 900;
+    }
+
+    .current-total-num span {
+      font-family: 'Pretendard', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      margin-left: 2px;
+      color: var(--text-muted);
+    }
+
+    .current-total-num span.cap {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      margin-left: 1px;
+    }
+
+    .type-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--a-color);
+      background: var(--a-bg);
+      border: 1px solid var(--a-border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    /* 2x2 Main Counter Grid (AJ, KPP, 목재, 수입/국내) */
+    .counters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pallet-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .pallet-card.type-a { border-color: var(--a-border); }
+    .pallet-card.type-b { border-color: var(--b-border); }
+    .pallet-card.type-w { border-color: var(--w-border); }
+    .pallet-card.type-stack { border-color: var(--s3-border); }
+
+    .pallet-top-bar {
+      height: 4px;
+      width: 100%;
+    }
+
+    .type-a .pallet-top-bar { background: var(--a-color); }
+    .type-b .pallet-top-bar { background: var(--b-color); }
+    .type-w .pallet-top-bar { background: var(--w-color); }
+    .type-stack .pallet-top-bar { background: linear-gradient(90deg, var(--s3-color), var(--s1-color)); }
+
+    .pallet-name-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 0px;
+      gap: 6px;
+    }
+
+    .pallet-name-btn {
+      background: none;
+      border: none;
+      padding: 1px 3px;
+      margin: -1px -3px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .type-a .pallet-name-btn { color: var(--a-color); }
+    .type-b .pallet-name-btn { color: var(--b-color); }
+    .type-w .pallet-name-btn { color: var(--w-color); }
+    /* Box 4: 3단 / 1단 vertical split */
+    .stack-vbox {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stack-half {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stack-half:last-child {
+      border-bottom: none;
+    }
+
+    .stack-half-tap {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .stack-half-tap.s3:active { background: var(--s3-bg); transform: scale(0.98); }
+    .stack-half-tap.s1:active { background: var(--s1-bg); transform: scale(0.98); }
+
+    .stack-half-label {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .stack-half-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .s3 .stack-half-title, .s3 .stack-half-num { color: var(--s3-color); }
+    .s1 .stack-half-title, .s1 .stack-half-num { color: var(--s1-color); }
+
+    .stack-half-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stack-half-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .stack-half-minus {
+      width: 38px;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .stack-half-minus:active {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .stack-half-minus:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* 3-Column Row: 국내 / 수입 / 장비·CML */
+    .tri-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tri-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .tri-card.dom { border-color: rgba(5, 150, 105, 0.3); }
+    .tri-card.imp { border-color: var(--imp-border); }
+    .tri-card.eq { border-color: var(--a-border); }
+
+    .tri-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      gap: 3px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      min-height: 76px;
+    }
+
+    .tri-card.imp .tri-body:active {
+      background: var(--imp-bg);
+    }
+
+    .tri-card.eq .tri-body:active {
+      background: var(--a-bg);
+    }
+
+    .tri-label {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .tri-label.dom { color: var(--success); }
+    .tri-label.imp { color: var(--imp-color); }
+    .tri-label.eq { color: var(--a-color); }
+
+    .tri-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tri-num.dom { color: var(--success); }
+    .tri-num.imp { color: var(--imp-color); }
+    .tri-num.eq { color: var(--a-color); }
+
+    .tri-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .tri-pill.dom { background: rgba(5, 150, 105, 0.12); color: var(--success); }
+    .tri-pill.imp { background: var(--imp-bg); color: var(--imp-color); }
+    .tri-pill.eq { background: var(--a-bg); color: var(--a-color); }
+
+    .tri-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tri-minus-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 0;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .tri-minus-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .tri-etc-col {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .tri-etc-row {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tri-etc-row:last-child {
+      border-bottom: none;
+    }
+
+    .tri-etc-tap {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 4px 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: inherit;
+      min-width: 0;
+    }
+
+    .tri-etc-tap:active {
+      background: var(--a-bg);
+    }
+
+    .tri-etc-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tri-etc-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--a-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tri-etc-minus {
+      width: 28px;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tri-etc-minus:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .pallet-name-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pallet-tap-area {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 4px 8px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 76px;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .type-a .pallet-tap-area:active { background: var(--a-bg); transform: scale(0.98); }
+    .type-b .pallet-tap-area:active { background: var(--b-bg); transform: scale(0.98); }
+    .type-w .pallet-tap-area:active { background: var(--w-bg); transform: scale(0.98); }
+    .type-imp .pallet-tap-area:active { background: var(--imp-bg); transform: scale(0.98); }
+
+    .pallet-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    .type-a .pallet-count { color: var(--a-color); }
+    .type-b .pallet-count { color: var(--b-color); }
+    .type-w .pallet-count { color: var(--w-color); }
+    .type-imp .pallet-count { color: var(--imp-color); }
+
+    .pallet-plus-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .type-a .pallet-plus-hint { background: var(--a-bg); color: var(--a-color); }
+    .type-b .pallet-plus-hint { background: var(--b-bg); color: var(--b-color); }
+    .type-w .pallet-plus-hint { background: var(--w-bg); color: var(--w-color); }
+    .type-imp .pallet-plus-hint { background: var(--imp-bg); color: var(--imp-color); }
+
+    .pallet-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 9px;
+      gap: 6px;
+    }
+
+    .footer-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .domestic-pill {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--success);
+    }
+
+    .minus-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .minus-btn:active {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .minus-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* Stack Row: 3단·다단적재 & 1단적재 */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stack-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .stack-tap-btn {
+      flex: 1;
+      border-radius: 10px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      color: var(--text);
+      transition: transform 0.08s ease;
+    }
+
+    .stack-tap-btn:active {
+      transform: scale(0.98);
+    }
+
+    .stack-tap-btn.s3 {
+      border: 2px solid var(--s3-border);
+      background: var(--s3-bg);
+    }
+
+    .stack-tap-btn.s1 {
+      border: 2px solid var(--s1-border);
+      background: var(--s1-bg);
+    }
+
+    .stack-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .stack-label {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .s3 .stack-label, .s3 .stack-num { color: var(--s3-color); }
+    .s1 .stack-label, .s1 .stack-num { color: var(--s1-color); }
+
+    .stack-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stack-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .compact-minus-btn {
+      width: 34px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .compact-minus-btn:active {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .compact-minus-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* 기타 (장비, CML) Card */
+    .etc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .etc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .etc-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .etc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .etc-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .etc-tap-btn {
+      flex: 1;
+      border: none;
+      background: none;
+      color: var(--text);
+      padding: 2px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .etc-name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .etc-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--a-color);
+    }
+
+    .etc-minus-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .etc-minus-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .etc-memo-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .etc-memo-input:focus {
+      border-color: var(--a-color);
+    }
+
+    /* Action Row */
+    .actions-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-undo {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 11px 8px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-undo:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .btn-draft {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--a-color);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 11px 8px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-draft:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .btn-finish {
+      flex: 1.5;
+      background: var(--text);
+      border: none;
+      color: var(--bg);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 11px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-finish:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .btn-finish.confirming {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    /* Today Summary Bar */
+    .summary-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .summary-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .summary-values {
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .btn-copy {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .export-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: 'Pretendard', sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .export-box.open {
+      display: block;
+    }
+
+    /* History Section */
+    .history-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .history-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .btn-clear-log {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-clear-log.confirming {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-empty {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .history-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .history-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .history-item-name {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-item-time {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .history-item-detail {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .history-item-total {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 17px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-item-del {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .btn-item-del.confirming {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-item-resume {
+      background: var(--a-bg);
+      border: 1px solid var(--a-border);
+      color: var(--a-color);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Inline Rename Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    @media (min-width: 520px) {
+      .store-grid {
+        grid-template-columns: repeat(10, 1fr);
+      }
+    }
+
+    .store-opt-btn {
+      padding: 7px 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .store-opt-btn.selected {
+      background: var(--a-bg);
+      border-color: var(--a-color);
+      color: var(--a-color);
+      font-weight: 800;
+    }
+
+    .modal-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-input:focus {
+      border-color: var(--a-color);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .modal-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .modal-btn.primary {
+      background: var(--a-color);
+      border-color: var(--a-color);
+      color: #ffffff;
+    }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .type-opt-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .type-opt-btn.selected {
+      background: var(--a-bg);
+      border-color: var(--a-color);
+      color: var(--a-color);
+    }
+
+    .type-opt-cap {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Container Header -->
+    <div class="header-card">
+      <div class="container-info">
+        <span class="container-label">현재 작업 중</span>
+        <button class="container-name-btn" id="containerNameBtn" type="button">
+          <span id="containerNameText">점포 · 차량 선택</span>
+          <span class="type-badge" id="containerTypeBadge" style="display:none;"></span>
+          <span class="edit-badge">설정</span>
+        </button>
+      </div>
+      <div class="current-total-pill">
+        <span class="current-total-label">총 팔레트</span>
+        <div class="current-total-num" id="currentTotal">0<span>장</span></div>
+      </div>
+    </div>
+
+    <!-- 2x2 Main Boxes: AJ, KPP, 목재, 수입/국내 -->
+    <div class="counters-grid">
+      <!-- Box 1: AJ -->
+      <div class="pallet-card type-a">
+        <div class="pallet-top-bar"></div>
+        <div class="pallet-name-bar">
+          <span class="pallet-name-btn" style="cursor:default;">
+            <span class="pallet-name-text" id="nameAText">AJ</span>
+          </span>
+        </div>
+        <button class="pallet-tap-area" id="tapA" type="button">
+          <div class="pallet-count" id="countA">0</div>
+          <div class="pallet-plus-hint">+1 상차</div>
+        </button>
+        <div class="pallet-footer">
+          <span class="footer-label">오입력</span>
+          <button class="minus-btn" id="minusA" type="button">-1</button>
+        </div>
+      </div>
+
+      <!-- Box 2: KPP -->
+      <div class="pallet-card type-b">
+        <div class="pallet-top-bar"></div>
+        <div class="pallet-name-bar">
+          <span class="pallet-name-btn" style="cursor:default;">
+            <span class="pallet-name-text" id="nameBText">KPP</span>
+          </span>
+        </div>
+        <button class="pallet-tap-area" id="tapB" type="button">
+          <div class="pallet-count" id="countB">0</div>
+          <div class="pallet-plus-hint">+1 상차</div>
+        </button>
+        <div class="pallet-footer">
+          <span class="footer-label">오입력</span>
+          <button class="minus-btn" id="minusB" type="button">-1</button>
+        </div>
+      </div>
+
+      <!-- Box 3: 목재 -->
+      <div class="pallet-card type-w">
+        <div class="pallet-top-bar"></div>
+        <div class="pallet-name-bar">
+          <span class="pallet-name-btn" style="cursor:default;">
+            <span class="pallet-name-text" id="nameWText">목재</span>
+          </span>
+        </div>
+        <button class="pallet-tap-area" id="tapW" type="button">
+          <div class="pallet-count" id="countW">0</div>
+          <div class="pallet-plus-hint">+1 상차</div>
+        </button>
+        <div class="pallet-footer">
+          <span class="footer-label">오입력</span>
+          <button class="minus-btn" id="minusW" type="button">-1</button>
+        </div>
+      </div>
+
+      <!-- Box 4: 3단 / 1단 (위아래 배치) -->
+      <div class="pallet-card type-stack">
+        <div class="pallet-top-bar"></div>
+        <div class="stack-vbox">
+          <div class="stack-half">
+            <button class="stack-half-tap s3" id="tapStack3" type="button">
+              <div class="stack-half-label">
+                <span class="stack-half-title">3단</span>
+                <span class="stack-half-sub">+1 적재</span>
+              </div>
+              <span class="stack-half-num" id="countStack3">0</span>
+            </button>
+            <button class="stack-half-minus" id="minusStack3" type="button">-1</button>
+          </div>
+          <div class="stack-half">
+            <button class="stack-half-tap s1" id="tapStack1" type="button">
+              <div class="stack-half-label">
+                <span class="stack-half-title">1단</span>
+                <span class="stack-half-sub">+1 적재</span>
+              </div>
+              <span class="stack-half-num" id="countStack1">0</span>
+            </button>
+            <button class="stack-half-minus" id="minusStack1" type="button">-1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Column Row: 국내 / 수입 / 장비·CML -->
+    <div class="tri-grid">
+      <div class="tri-card dom">
+        <div class="tri-body" style="cursor:default;">
+          <span class="tri-label dom">국내</span>
+          <span class="tri-num dom" id="countDomestic">0</span>
+          <span class="tri-pill dom">자동계산</span>
+        </div>
+      </div>
+
+      <div class="tri-card imp">
+        <button class="tri-body" id="tapImport" type="button">
+          <span class="tri-label imp">수입</span>
+          <span class="tri-num imp" id="countImport">0</span>
+          <span class="tri-pill imp">+1 터치</span>
+        </button>
+        <div class="tri-footer">
+          <button class="tri-minus-btn" id="minusImport" type="button">-1</button>
+        </div>
+      </div>
+
+      <div class="tri-card eq">
+        <button class="tri-body" id="tapEquip" type="button">
+          <span class="tri-label eq">장비&amp;CML</span>
+          <span class="tri-num eq" id="countEquip">0</span>
+          <span class="tri-pill eq">+1 터치</span>
+        </button>
+        <div class="tri-footer">
+          <button class="tri-minus-btn" id="minusEquip" type="button">-1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memo Input -->
+    <input class="etc-memo-input" id="etcMemoInput" type="text" maxlength="80" placeholder="기타 메모 (예: 장비 번호, 특이사항 등)" />
+
+    <!-- Action Buttons -->
+    <div class="actions-row">
+      <button class="btn-undo" id="undoBtn" type="button" disabled>방금 취소</button>
+      <button class="btn-draft" id="draftBtn" type="button" disabled>임시저장</button>
+      <button class="btn-finish" id="finishBtn" type="button" disabled>상차 완료</button>
+    </div>
+
+    <!-- Drafts Section (shown when drafts exist) -->
+    <div class="history-card" id="draftsCard" style="display:none;">
+      <div class="history-header">
+        <span class="history-title">임시저장 중 (<span id="draftsCount">0</span>)</span>
+      </div>
+      <div class="history-list" id="draftsList"></div>
+    </div>
+
+    <div class="export-box" id="exportBox"></div>
+
+    <!-- Completed Containers History -->
+    <div class="history-card">
+      <div class="history-header">
+        <span class="history-title">완료된 컨테이너 기록 (<span id="historyCount">0</span>)</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn-copy" id="copyBtn" type="button" style="padding:5px 10px; font-size:12px;">요약 보기</button>
+          <button class="btn-clear-log" id="clearLogBtn" type="button">전체 비우기</button>
+        </div>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">아직 완료된 컨테이너가 없어요.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container Settings Modal -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">컨테이너 설정</div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">점포 선택</span>
+        <div class="store-grid" id="storeGrid"></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">차량 순서</span>
+        <select class="modal-select" id="truckOrderSelect">
+          <option value="">차량 순서 선택 (선택 안 함)</option>
+          <option value="1호차">1호차</option>
+          <option value="2호차">2호차</option>
+          <option value="3호차">3호차</option>
+          <option value="4호차">4호차</option>
+          <option value="5호차">5호차</option>
+          <option value="6호차">6호차</option>
+          <option value="7호차">7호차</option>
+          <option value="8호차">8호차</option>
+          <option value="9호차">9호차</option>
+          <option value="10호차">10호차</option>
+          <option value="11호차">11호차</option>
+        </select>
+      </div>
+      <div id="containerTypeSection" style="display:flex; flex-direction:column; gap:5px;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">컨테이너 유형 선택</span>
+        <div class="type-grid" id="typeGrid"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="modalCancel" type="button">취소</button>
+        <button class="modal-btn primary" id="modalSave" type="button">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORES = [
+      '울산', '광명', '천안', '의정부', '공세',
+      '송도', '세종', '대구혁신', '하남', '김해',
+      '고척', '청라', '평택', '양평', '대구',
+      '대전', '양재', '상봉', '일산', '부산'
+    ];
+
+    const STORE_DEFAULT_TYPE = {
+      '울산': 'D40',
+      '광명': 'D45',
+      '천안': 'D45',
+      '의정부': 'D45',
+      '공세': 'D45',
+      '송도': 'D45',
+      '세종': 'D45',
+      '대구혁신': 'D40',
+      '하남': 'D45',
+      '김해': 'D40',
+      '고척': 'D45',
+      '청라': 'D45',
+      '평택': 'D45',
+      '양평': 'D42',
+      '대구': 'D5',
+      '대전': 'D35(대구,양재)',
+      '양재': 'D35(대구,양재)',
+      '상봉': 'D45',
+      '일산': 'D35(일산)',
+      '부산': 'D40'
+    };
+
+    const CONTAINER_TYPES = [
+      { id: '', label: '미선택', cap: 0 },
+      { id: 'D5', label: 'D5', cap: 28 },
+      { id: 'D11', label: 'D11', cap: 32 },
+      { id: 'D35(대구,양재)', label: 'D35(대구,양재)', cap: 40 },
+      { id: 'D35(일산)', label: 'D35(일산)', cap: 38 },
+      { id: 'D40', label: 'D40', cap: 40 },
+      { id: 'D40(하이)', label: 'D40(하이)', cap: 42 },
+      { id: 'D42', label: 'D42', cap: 44 },
+      { id: 'D45', label: 'D45', cap: 48 }
+    ];
+
+    function getTypeCap(typeId) {
+      const found = CONTAINER_TYPES.find(t => t.id === typeId);
+      return found ? found.cap : 0;
+    }
+
+    const KEYS = {
+      nameA: 'pallet_a_name',
+      nameB: 'pallet_b_name',
+      nameW: 'pallet_w_name',
+      countA: 'pallet_a_count',
+      countB: 'pallet_b_count',
+      countW: 'pallet_w_count',
+      importCount: 'import_count',
+      stack3Count: 'stack3_count',
+      stack1Count: 'stack1_count',
+      equipCount: 'equip_count',
+      cmlCount: 'cml_count',
+      etcMemo: 'etc_memo',
+      containerName: 'current_container_name',
+      storeName: 'current_store_name',
+      truckOrder: 'current_truck_order',
+      containerType: 'current_container_type',
+      actionStack: 'action_stack',
+      drafts: 'drafts_log',
+      history: 'history_log'
+    };
+
+    const savedNameA = localStorage.getItem(KEYS.nameA);
+    const savedNameB = localStorage.getItem(KEYS.nameB);
+
+    let state = {
+      nameA: (!savedNameA || savedNameA === '파렛트 A') ? 'AJ' : savedNameA,
+      nameB: (!savedNameB || savedNameB === '파렛트 B') ? 'KPP' : savedNameB,
+      nameW: localStorage.getItem(KEYS.nameW) || '목재',
+      countA: parseInt(localStorage.getItem(KEYS.countA) || '0', 10) || 0,
+      countB: parseInt(localStorage.getItem(KEYS.countB) || '0', 10) || 0,
+      countW: parseInt(localStorage.getItem(KEYS.countW) || '0', 10) || 0,
+      importCount: parseInt(localStorage.getItem(KEYS.importCount) || '0', 10) || 0,
+      stack3Count: parseInt(localStorage.getItem(KEYS.stack3Count) || '0', 10) || 0,
+      stack1Count: parseInt(localStorage.getItem(KEYS.stack1Count) || '0', 10) || 0,
+      equipCount: parseInt(localStorage.getItem(KEYS.equipCount) || '0', 10) || 0,
+      cmlCount: parseInt(localStorage.getItem(KEYS.cmlCount) || '0', 10) || 0,
+      etcMemo: localStorage.getItem(KEYS.etcMemo) || '',
+      containerName: localStorage.getItem(KEYS.containerName) || '',
+      storeName: localStorage.getItem(KEYS.storeName) || '',
+      truckOrder: localStorage.getItem(KEYS.truckOrder) || '',
+      containerType: localStorage.getItem(KEYS.containerType) || '',
+      actionStack: (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(KEYS.actionStack) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })(),
+      drafts: (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(KEYS.drafts) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })(),
+      history: (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })()
+    };
+
+    let finishConfirmTimer = null;
+    let clearConfirmTimer = null;
+    let tempSelectedType = '';
+    let tempSelectedStore = '';
+
+    const el = {
+      containerNameBtn: document.getElementById('containerNameBtn'),
+      containerNameText: document.getElementById('containerNameText'),
+      containerTypeBadge: document.getElementById('containerTypeBadge'),
+      containerTypeSection: document.getElementById('containerTypeSection'),
+      storeGrid: document.getElementById('storeGrid'),
+      truckOrderSelect: document.getElementById('truckOrderSelect'),
+      typeGrid: document.getElementById('typeGrid'),
+      currentTotal: document.getElementById('currentTotal'),
+      nameAText: document.getElementById('nameAText'),
+      nameBText: document.getElementById('nameBText'),
+      nameWText: document.getElementById('nameWText'),
+      tapA: document.getElementById('tapA'),
+      tapB: document.getElementById('tapB'),
+      tapW: document.getElementById('tapW'),
+      countA: document.getElementById('countA'),
+      countB: document.getElementById('countB'),
+      countW: document.getElementById('countW'),
+      minusA: document.getElementById('minusA'),
+      minusB: document.getElementById('minusB'),
+      minusW: document.getElementById('minusW'),
+      tapImport: document.getElementById('tapImport'),
+      minusImport: document.getElementById('minusImport'),
+      countImport: document.getElementById('countImport'),
+      countDomestic: document.getElementById('countDomestic'),
+      tapStack3: document.getElementById('tapStack3'),
+      minusStack3: document.getElementById('minusStack3'),
+      countStack3: document.getElementById('countStack3'),
+      tapStack1: document.getElementById('tapStack1'),
+      minusStack1: document.getElementById('minusStack1'),
+      countStack1: document.getElementById('countStack1'),
+      tapEquip: document.getElementById('tapEquip'),
+      minusEquip: document.getElementById('minusEquip'),
+      countEquip: document.getElementById('countEquip'),
+      etcMemoInput: document.getElementById('etcMemoInput'),
+      undoBtn: document.getElementById('undoBtn'),
+      draftBtn: document.getElementById('draftBtn'),
+      finishBtn: document.getElementById('finishBtn'),
+      draftsCard: document.getElementById('draftsCard'),
+      draftsCount: document.getElementById('draftsCount'),
+      draftsList: document.getElementById('draftsList'),
+      copyBtn: document.getElementById('copyBtn'),
+      exportBox: document.getElementById('exportBox'),
+      historyCount: document.getElementById('historyCount'),
+      historyList: document.getElementById('historyList'),
+      clearLogBtn: document.getElementById('clearLogBtn'),
+      renameModal: document.getElementById('renameModal'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalCancel: document.getElementById('modalCancel'),
+      modalSave: document.getElementById('modalSave'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove('show'), 1800);
+    }
+
+    function playClickSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!playClickSound._ctx) playClickSound._ctx = new AudioCtx();
+        const ctx = playClickSound._ctx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.06);
+      } catch {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getDisplayContainerName() {
+      if (state.containerName) return state.containerName;
+      const parts = [state.storeName, state.truckOrder].filter(Boolean);
+      return parts.length > 0 ? parts.join(' ') : '';
+    }
+
+    function render() {
+      const displayName = getDisplayContainerName();
+      el.containerNameText.textContent = displayName || '점포 · 차량 선택';
+      if (state.containerType) {
+        el.containerTypeBadge.textContent = state.containerType;
+        el.containerTypeBadge.style.display = 'inline-block';
+      } else {
+        el.containerTypeBadge.style.display = 'none';
+      }
+
+      el.nameAText.textContent = state.nameA;
+      el.nameBText.textContent = state.nameB;
+      el.nameWText.textContent = state.nameW;
+
+      el.countA.textContent = state.countA;
+      el.countB.textContent = state.countB;
+      el.countW.textContent = state.countW;
+
+      const currentSum = state.countA + state.countB + state.countW;
+      const domesticCount = Math.max(0, currentSum - state.importCount - state.equipCount);
+      const isOddWarning = (currentSum % 2) !== ((state.stack3Count + state.stack1Count) % 2);
+      const baseCap = getTypeCap(state.containerType);
+      const adjustedCap = baseCap > 0 ? Math.max(0, baseCap + state.stack3Count - state.stack1Count) : 0;
+      if (baseCap > 0) {
+        el.currentTotal.innerHTML = `${currentSum}<span class="cap">/${adjustedCap}</span>`;
+      } else {
+        el.currentTotal.innerHTML = `${currentSum}<span>장</span>`;
+      }
+      el.currentTotal.classList.toggle('odd-warning', isOddWarning);
+      el.countImport.textContent = state.importCount;
+      el.countDomestic.textContent = domesticCount;
+      el.countStack3.textContent = state.stack3Count;
+      el.countStack1.textContent = state.stack1Count;
+      el.countEquip.textContent = state.equipCount;
+      if (document.activeElement !== el.etcMemoInput) {
+        el.etcMemoInput.value = state.etcMemo;
+      }
+
+      el.minusA.disabled = state.countA <= 0;
+      el.minusB.disabled = state.countB <= 0;
+      el.minusW.disabled = state.countW <= 0;
+      el.minusImport.disabled = state.importCount <= 0;
+      el.minusStack3.disabled = state.stack3Count <= 0;
+      el.minusStack1.disabled = state.stack1Count <= 0;
+      el.minusEquip.disabled = state.equipCount <= 0;
+      const hasAnyData = currentSum > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.etcMemo.trim().length > 0;
+      el.finishBtn.disabled = currentSum <= 0 && state.equipCount <= 0;
+      el.draftBtn.disabled = !hasAnyData;
+
+      const undoMap = {
+        A: state.countA,
+        B: state.countB,
+        W: state.countW,
+        IMPORT: state.importCount,
+        STACK3: state.stack3Count,
+        STACK1: state.stack1Count,
+        EQUIP: state.equipCount,
+        CML: state.cmlCount
+      };
+      const hasUndoable = state.actionStack.some(act => (undoMap[act] || 0) > 0);
+      el.undoBtn.disabled = !hasUndoable;
+
+      // Render Drafts
+      el.draftsCount.textContent = state.drafts.length;
+      if (state.drafts.length === 0) {
+        el.draftsCard.style.display = 'none';
+      } else {
+        el.draftsCard.style.display = 'flex';
+        el.draftsList.innerHTML = state.drafts
+          .map((item, idx) => {
+            const a = Number(item.countA) || 0;
+            const b = Number(item.countB) || 0;
+            const w = Number(item.countW) || 0;
+            const imp = Number(item.importCount) || 0;
+            const s3 = Number(item.stack3Count) || 0;
+            const s1 = Number(item.stack1Count) || 0;
+            const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
+            const dom = Math.max(0, a + b + w - imp - eq);
+            const memo = item.etcMemo ? ` · 메모: ${escapeHtml(item.etcMemo)}` : '';
+            const typeLabel = item.containerType ? ` (${escapeHtml(item.containerType)})` : '';
+            return `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-name">
+                  <span>${escapeHtml(item.containerName)}${typeLabel}</span>
+                  <span class="history-item-time">${escapeHtml(item.time)}</span>
+                </div>
+                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq}${memo}</div>
+              </div>
+              <div class="item-actions">
+                <button class="btn-item-resume" type="button" onclick="resumeDraft(${idx})">이어하기</button>
+                <button class="btn-item-del" type="button" onclick="deleteDraft(this, ${idx})">삭제</button>
+              </div>
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      el.historyCount.textContent = state.history.length;
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = '<div class="history-empty">아직 완료된 컨테이너가 없어요.</div>';
+      } else {
+        el.historyList.innerHTML = state.history
+          .map((item, idx) => ({ item, idx }))
+          .reverse()
+          .map(({ item, idx }) => {
+            const a = Number(item.countA) || 0;
+            const b = Number(item.countB) || 0;
+            const w = Number(item.countW) || 0;
+            const imp = Number(item.importCount) || 0;
+            const s3 = Number(item.stack3Count) || 0;
+            const s1 = Number(item.stack1Count) || 0;
+            const totalPallets = a + b + w;
+            const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
+            const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : Math.max(0, totalPallets - imp - eq);
+            const memo = item.etcMemo ? ` · 메모: ${escapeHtml(item.etcMemo)}` : '';
+            const typeLabel = item.containerType ? ` (${escapeHtml(item.containerType)})` : '';
+            const baseCap = getTypeCap(item.containerType);
+            const adjCap = baseCap > 0 ? Math.max(0, baseCap + s3 - s1) : 0;
+            const totalText = baseCap > 0 ? `${totalPallets}/${adjCap}` : `${totalPallets}장`;
+            return `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-name">
+                  <span>${escapeHtml(item.containerName)}${typeLabel}</span>
+                  <span class="history-item-time">${escapeHtml(item.time)}</span>
+                </div>
+                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq}${memo}</div>
+              </div>
+              <div class="item-actions">
+                <div class="history-item-total">${totalText}</div>
+                <button class="btn-item-del" type="button" onclick="deleteHistoryItem(this, ${idx})">삭제</button>
+              </div>
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      if (el.exportBox.classList.contains('open')) {
+        el.exportBox.textContent = buildSummaryText() + '\n\n(길게 눌러 복사하세요)';
+      }
+    }
+
+    function addCount(type) {
+      playClickSound();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch {}
+      }
+      if (type === 'A') {
+        state.countA += 1;
+        localStorage.setItem(KEYS.countA, String(state.countA));
+      } else if (type === 'B') {
+        state.countB += 1;
+        localStorage.setItem(KEYS.countB, String(state.countB));
+      } else if (type === 'W') {
+        state.countW += 1;
+        localStorage.setItem(KEYS.countW, String(state.countW));
+      } else if (type === 'IMPORT') {
+        state.importCount += 1;
+        localStorage.setItem(KEYS.importCount, String(state.importCount));
+      } else if (type === 'STACK3') {
+        state.stack3Count += 1;
+        localStorage.setItem(KEYS.stack3Count, String(state.stack3Count));
+      } else if (type === 'STACK1') {
+        state.stack1Count += 1;
+        localStorage.setItem(KEYS.stack1Count, String(state.stack1Count));
+      } else if (type === 'EQUIP') {
+        state.equipCount += 1;
+        localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      } else if (type === 'CML') {
+        state.cmlCount += 1;
+        localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
+      }
+      state.actionStack.push(type);
+      localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
+      resetFinishConfirm();
+      render();
+    }
+
+    function subCount(type) {
+      if (type === 'A' && state.countA > 0) {
+        state.countA -= 1;
+        localStorage.setItem(KEYS.countA, String(state.countA));
+      } else if (type === 'B' && state.countB > 0) {
+        state.countB -= 1;
+        localStorage.setItem(KEYS.countB, String(state.countB));
+      } else if (type === 'W' && state.countW > 0) {
+        state.countW -= 1;
+        localStorage.setItem(KEYS.countW, String(state.countW));
+      } else if (type === 'IMPORT' && state.importCount > 0) {
+        state.importCount -= 1;
+        localStorage.setItem(KEYS.importCount, String(state.importCount));
+      } else if (type === 'STACK3' && state.stack3Count > 0) {
+        state.stack3Count -= 1;
+        localStorage.setItem(KEYS.stack3Count, String(state.stack3Count));
+      } else if (type === 'STACK1' && state.stack1Count > 0) {
+        state.stack1Count -= 1;
+        localStorage.setItem(KEYS.stack1Count, String(state.stack1Count));
+      } else if (type === 'EQUIP' && state.equipCount > 0) {
+        state.equipCount -= 1;
+        localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      } else if (type === 'CML' && state.cmlCount > 0) {
+        state.cmlCount -= 1;
+        localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
+      }
+      resetFinishConfirm();
+      render();
+    }
+
+    function resetFinishConfirm() {
+      clearTimeout(finishConfirmTimer);
+      el.finishBtn.classList.remove('confirming');
+      el.finishBtn.textContent = '상차 완료';
+    }
+
+    function snapshotCurrent() {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const totalPallets = state.countA + state.countB + state.countW;
+      const label = getDisplayContainerName() || '미지정 컨테이너';
+      return {
+        containerName: label,
+        storeName: state.storeName,
+        truckOrder: state.truckOrder,
+        customName: state.containerName,
+        containerType: state.containerType,
+        nameA: state.nameA,
+        nameB: state.nameB,
+        nameW: state.nameW,
+        countA: state.countA,
+        countB: state.countB,
+        countW: state.countW,
+        importCount: state.importCount,
+        domesticCount: Math.max(0, totalPallets - state.importCount - state.equipCount),
+        stack3Count: state.stack3Count,
+        stack1Count: state.stack1Count,
+        equipCount: state.equipCount,
+        cmlCount: state.cmlCount,
+        etcMemo: state.etcMemo.trim(),
+        actionStack: state.actionStack.slice(),
+        time: timeStr
+      };
+    }
+
+    function clearCurrentCounters(resetContainer) {
+      state.countA = 0;
+      state.countB = 0;
+      state.countW = 0;
+      state.importCount = 0;
+      state.stack3Count = 0;
+      state.stack1Count = 0;
+      state.equipCount = 0;
+      state.etcMemo = '';
+      state.actionStack = [];
+      if (resetContainer) {
+        state.containerName = '';
+        state.storeName = '';
+        state.truckOrder = '';
+        state.containerType = '';
+        localStorage.setItem(KEYS.containerName, '');
+        localStorage.setItem(KEYS.storeName, '');
+        localStorage.setItem(KEYS.truckOrder, '');
+        localStorage.setItem(KEYS.containerType, '');
+      }
+
+      localStorage.setItem(KEYS.countA, '0');
+      localStorage.setItem(KEYS.countB, '0');
+      localStorage.setItem(KEYS.countW, '0');
+      localStorage.setItem(KEYS.importCount, '0');
+      localStorage.setItem(KEYS.stack3Count, '0');
+      localStorage.setItem(KEYS.stack1Count, '0');
+      localStorage.setItem(KEYS.equipCount, '0');
+      localStorage.setItem(KEYS.etcMemo, '');
+      localStorage.setItem(KEYS.actionStack, '[]');
+    }
+
+    window.resumeDraft = function(idx) {
+      const draft = state.drafts[idx];
+      if (!draft) return;
+
+      const curHasData = (state.countA + state.countB + state.countW) > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.etcMemo.trim().length > 0;
+      state.drafts.splice(idx, 1);
+      if (curHasData) {
+        state.drafts.unshift(snapshotCurrent());
+      }
+
+      state.containerName = draft.customName !== undefined ? draft.customName : (draft.containerName || '');
+      state.storeName = draft.storeName || '';
+      state.truckOrder = draft.truckOrder || '';
+      state.containerType = draft.containerType || '';
+      state.countA = Number(draft.countA) || 0;
+      state.countB = Number(draft.countB) || 0;
+      state.countW = Number(draft.countW) || 0;
+      state.importCount = Number(draft.importCount) || 0;
+      state.stack3Count = Number(draft.stack3Count) || 0;
+      state.stack1Count = Number(draft.stack1Count) || 0;
+      state.equipCount = Number(draft.equipCount) || 0;
+      state.etcMemo = draft.etcMemo || '';
+      state.actionStack = Array.isArray(draft.actionStack) ? draft.actionStack : [];
+
+      localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
+      localStorage.setItem(KEYS.containerName, state.containerName);
+      localStorage.setItem(KEYS.storeName, state.storeName);
+      localStorage.setItem(KEYS.truckOrder, state.truckOrder);
+      localStorage.setItem(KEYS.containerType, state.containerType);
+      localStorage.setItem(KEYS.countA, String(state.countA));
+      localStorage.setItem(KEYS.countB, String(state.countB));
+      localStorage.setItem(KEYS.countW, String(state.countW));
+      localStorage.setItem(KEYS.importCount, String(state.importCount));
+      localStorage.setItem(KEYS.stack3Count, String(state.stack3Count));
+      localStorage.setItem(KEYS.stack1Count, String(state.stack1Count));
+      localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
+      localStorage.setItem(KEYS.etcMemo, state.etcMemo);
+      localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
+
+      showToast(`${state.containerName} 이어서 진행합니다`);
+      render();
+    };
+
+    window.deleteDraft = function(btn, idx) {
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        btn.textContent = '확인?';
+        setTimeout(() => {
+          if (btn.isConnected) {
+            btn.classList.remove('confirming');
+            btn.textContent = '삭제';
+          }
+        }, 2500);
+        return;
+      }
+      state.drafts.splice(idx, 1);
+      localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
+      showToast('임시저장을 삭제했어요');
+      render();
+    };
+
+    window.deleteHistoryItem = function(btn, idx) {
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        btn.textContent = '확인?';
+        setTimeout(() => {
+          if (btn.isConnected) {
+            btn.classList.remove('confirming');
+            btn.textContent = '삭제';
+          }
+        }, 2500);
+        return;
+      }
+      state.history.splice(idx, 1);
+      localStorage.setItem(KEYS.history, JSON.stringify(state.history));
+      showToast('선택한 기록을 삭제했어요');
+      render();
+    };
+
+    el.tapA.addEventListener('click', () => addCount('A'));
+    el.tapB.addEventListener('click', () => addCount('B'));
+    el.tapW.addEventListener('click', () => addCount('W'));
+    el.minusA.addEventListener('click', () => subCount('A'));
+    el.minusB.addEventListener('click', () => subCount('B'));
+    el.minusW.addEventListener('click', () => subCount('W'));
+
+    el.tapImport.addEventListener('click', () => addCount('IMPORT'));
+    el.minusImport.addEventListener('click', () => subCount('IMPORT'));
+    el.tapStack3.addEventListener('click', () => addCount('STACK3'));
+    el.minusStack3.addEventListener('click', () => subCount('STACK3'));
+    el.tapStack1.addEventListener('click', () => addCount('STACK1'));
+    el.minusStack1.addEventListener('click', () => subCount('STACK1'));
+    el.tapEquip.addEventListener('click', () => addCount('EQUIP'));
+    el.minusEquip.addEventListener('click', () => subCount('EQUIP'));
+
+    el.etcMemoInput.addEventListener('input', (e) => {
+      state.etcMemo = e.target.value;
+      localStorage.setItem(KEYS.etcMemo, state.etcMemo);
+    });
+
+    el.undoBtn.addEventListener('click', () => {
+      const countMap = {
+        A: () => state.countA,
+        B: () => state.countB,
+        W: () => state.countW,
+        IMPORT: () => state.importCount,
+        STACK3: () => state.stack3Count,
+        STACK1: () => state.stack1Count,
+        EQUIP: () => state.equipCount,
+        CML: () => state.cmlCount
+      };
+      let popped = null;
+      while (state.actionStack.length > 0) {
+        const candidate = state.actionStack.pop();
+        if (countMap[candidate] && countMap[candidate]() > 0) {
+          popped = candidate;
+          break;
+        }
+      }
+      localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
+      if (!popped) {
+        render();
+        return;
+      }
+      subCount(popped);
+      showToast('이전 입력을 취소했어요');
+    });
+
+    el.draftBtn.addEventListener('click', () => {
+      state.drafts.unshift(snapshotCurrent());
+      localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
+      clearCurrentCounters(true);
+      resetFinishConfirm();
+      showToast('임시저장 완료! 다음 작업 시작');
+      render();
+    });
+
+    el.finishBtn.addEventListener('click', () => {
+      const totalPallets = state.countA + state.countB + state.countW;
+      if (totalPallets <= 0 && state.equipCount <= 0) return;
+      if (!el.finishBtn.classList.contains('confirming')) {
+        el.finishBtn.classList.add('confirming');
+        el.finishBtn.textContent = '한 번 더 누르면 저장';
+        finishConfirmTimer = setTimeout(resetFinishConfirm, 3000);
+        return;
+      }
+      state.history.push(snapshotCurrent());
+      localStorage.setItem(KEYS.history, JSON.stringify(state.history));
+      clearCurrentCounters(true);
+
+      resetFinishConfirm();
+      showToast('기록 저장 완료! 컨테이너 초기화됨');
+      render();
+    });
+
+    el.clearLogBtn.addEventListener('click', () => {
+      if (state.history.length === 0) return;
+      if (!el.clearLogBtn.classList.contains('confirming')) {
+        el.clearLogBtn.classList.add('confirming');
+        el.clearLogBtn.textContent = '정말 비울까요? (재터치)';
+        clearConfirmTimer = setTimeout(() => {
+          el.clearLogBtn.classList.remove('confirming');
+          el.clearLogBtn.textContent = '전체 비우기';
+        }, 3000);
+        return;
+      }
+      clearTimeout(clearConfirmTimer);
+      el.clearLogBtn.classList.remove('confirming');
+      el.clearLogBtn.textContent = '전체 비우기';
+      state.history = [];
+      localStorage.setItem(KEYS.history, '[]');
+      showToast('완료 기록을 비웠어요');
+      render();
+    });
+
+    function buildSummaryText() {
+      const lines = [];
+      let sumA = state.countA;
+      let sumB = state.countB;
+      let sumW = state.countW;
+      let sumImport = state.importCount;
+      let sumStack3 = state.stack3Count;
+      let sumStack1 = state.stack1Count;
+      let sumDomestic = Math.max(0, (state.countA + state.countB + state.countW) - state.importCount - state.equipCount);
+      let sumEquip = state.equipCount;
+
+      state.history.forEach(item => {
+        const a = Number(item.countA) || 0;
+        const b = Number(item.countB) || 0;
+        const w = Number(item.countW) || 0;
+        const imp = Number(item.importCount) || 0;
+        const s3 = Number(item.stack3Count) || 0;
+        const s1 = Number(item.stack1Count) || 0;
+        const itemTotal = a + b + w;
+        const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
+        const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : Math.max(0, itemTotal - imp - eq);
+        sumA += a;
+        sumB += b;
+        sumW += w;
+        sumImport += imp;
+        sumDomestic += dom;
+        sumStack3 += s3;
+        sumStack1 += s1;
+        sumEquip += eq;
+        const memo = item.etcMemo ? ` / 메모: ${item.etcMemo}` : '';
+        const typeLabel = item.containerType ? ` (${item.containerType})` : '';
+        const baseCap = getTypeCap(item.containerType);
+        const adjCap = baseCap > 0 ? Math.max(0, baseCap + s3 - s1) : 0;
+        const totalStr = baseCap > 0 ? `${itemTotal}/${adjCap}장` : `${itemTotal}장`;
+        lines.push(`- ${item.containerName}${typeLabel} (${item.time}): ${item.nameA || state.nameA} ${a} / ${item.nameB || state.nameB} ${b} / ${item.nameW || state.nameW} ${w} · 총 ${totalStr} (국내 ${dom}, 수입 ${imp} | 3단 ${s3}, 1단 ${s1} | 장비&CML ${eq}${memo})`);
+      });
+
+      const curTotal = state.countA + state.countB + state.countW;
+      if (curTotal > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0) {
+        const curDom = Math.max(0, curTotal - state.importCount - state.equipCount);
+        const curMemo = state.etcMemo.trim() ? ` / 메모: ${state.etcMemo.trim()}` : '';
+        const curTypeLabel = state.containerType ? ` (${state.containerType})` : '';
+        const curBaseCap = getTypeCap(state.containerType);
+        const curAdjCap = curBaseCap > 0 ? Math.max(0, curBaseCap + state.stack3Count - state.stack1Count) : 0;
+        const curTotalStr = curBaseCap > 0 ? `${curTotal}/${curAdjCap}장` : `${curTotal}장`;
+        const curLabel = getDisplayContainerName() || '진행 중 컨테이너';
+        lines.push(`- ${curLabel}${curTypeLabel} (진행 중): ${state.nameA} ${state.countA} / ${state.nameB} ${state.countB} / ${state.nameW} ${state.countW} · 총 ${curTotalStr} (국내 ${curDom}, 수입 ${state.importCount} | 3단 ${state.stack3Count}, 1단 ${state.stack1Count} | 장비&CML ${state.equipCount}${curMemo})`);
+      }
+
+      const grandTotal = sumA + sumB + sumW;
+      const header = `[팔레트 상차 기록] 총 ${grandTotal}장 (${state.nameA} ${sumA} / ${state.nameB} ${sumB} / ${state.nameW} ${sumW} | 국내 ${sumDomestic} / 수입 ${sumImport} | 3단 ${sumStack3} / 1단 ${sumStack1} | 장비&CML ${sumEquip})`;
+      return [header, ...lines].join('\n');
+    }
+
+    el.copyBtn.addEventListener('click', () => {
+      const isOpen = el.exportBox.classList.toggle('open');
+      if (isOpen) {
+        el.exportBox.textContent = buildSummaryText() + '\n\n(길게 눌러 복사하세요)';
+        el.copyBtn.textContent = '요약 닫기';
+      } else {
+        el.copyBtn.textContent = '요약 보기';
+      }
+    });
+
+    function renderStoreGrid() {
+      el.storeGrid.innerHTML = STORES.map(s => {
+        const sel = s === tempSelectedStore ? ' selected' : '';
+        return `<button class="store-opt-btn${sel}" type="button" data-store="${escapeHtml(s)}">${escapeHtml(s)}</button>`;
+      }).join('');
+      el.storeGrid.querySelectorAll('.store-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-store') || '';
+          if (tempSelectedStore === val) {
+            tempSelectedStore = '';
+          } else {
+            tempSelectedStore = val;
+            if (STORE_DEFAULT_TYPE[val]) {
+              tempSelectedType = STORE_DEFAULT_TYPE[val];
+              renderTypeGrid();
+            }
+          }
+          renderStoreGrid();
+        });
+      });
+    }
+
+    function renderTypeGrid() {
+      el.typeGrid.innerHTML = CONTAINER_TYPES.map(t => {
+        const sel = t.id === tempSelectedType ? ' selected' : '';
+        const capText = t.cap > 0 ? `${t.cap}` : '-';
+        return `<button class="type-opt-btn${sel}" type="button" data-type="${escapeHtml(t.id)}"><span>${escapeHtml(t.label)}</span><span class="type-opt-cap">${capText}</span></button>`;
+      }).join('');
+      el.typeGrid.querySelectorAll('.type-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          tempSelectedType = btn.getAttribute('data-type') || '';
+          renderTypeGrid();
+        });
+      });
+    }
+
+    // Container Settings Modal
+    function openRename() {
+      tempSelectedStore = state.storeName;
+      tempSelectedType = state.containerType;
+      el.truckOrderSelect.value = state.truckOrder;
+      renderStoreGrid();
+      renderTypeGrid();
+      el.renameModal.classList.add('open');
+    }
+
+    function saveRename() {
+      state.storeName = tempSelectedStore;
+      state.truckOrder = el.truckOrderSelect.value || '';
+      state.containerName = '';
+      state.containerType = tempSelectedType;
+      localStorage.setItem(KEYS.storeName, state.storeName);
+      localStorage.setItem(KEYS.truckOrder, state.truckOrder);
+      localStorage.setItem(KEYS.containerName, '');
+      localStorage.setItem(KEYS.containerType, state.containerType);
+      el.renameModal.classList.remove('open');
+      render();
+    }
+
+    el.containerNameBtn.addEventListener('click', () => openRename());
+    el.modalCancel.addEventListener('click', () => el.renameModal.classList.remove('open'));
+    el.modalSave.addEventListener('click', saveRename);
+    el.renameModal.addEventListener('click', (e) => {
+      if (e.target === el.renameModal) el.renameModal.classList.remove('open');
+    });
+
+    render();
+  </script>
+</body>
+</html>
