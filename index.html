@@ -2371,7 +2371,6 @@
         const s1 = Number(item.stack1Count) || 0;
         const itemTotal = a + b + w;
         const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
-        const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
         const t2 = Number(item.twoTagCount) || 0;
         const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : (Math.max(0, itemTotal - imp - eq) + t2);
         sumA += a;
