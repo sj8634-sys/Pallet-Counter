@@ -226,6 +226,8 @@
     .pallet-card.type-b { border-color: var(--b-border); }
     .pallet-card.type-w { border-color: var(--w-border); }
     .pallet-card.type-stack { border-color: var(--s3-border); }
+    .pallet-card.type-dom { border-color: rgba(5, 150, 105, 0.35); }
+    .pallet-card.type-imp { border-color: var(--imp-border); }
 
     .pallet-top-bar {
       height: 4px;
@@ -236,6 +238,8 @@
     .type-b .pallet-top-bar { background: var(--b-color); }
     .type-w .pallet-top-bar { background: var(--w-color); }
     .type-stack .pallet-top-bar { background: linear-gradient(90deg, var(--s3-color), var(--s1-color)); }
+    .type-dom .pallet-top-bar { background: var(--success); }
+    .type-imp .pallet-top-bar { background: var(--imp-color); }
 
     .pallet-name-bar {
       display: flex;
@@ -267,6 +271,123 @@
     .type-a .pallet-name-btn { color: var(--a-color); }
     .type-b .pallet-name-btn { color: var(--b-color); }
     .type-w .pallet-name-btn { color: var(--w-color); }
+    .type-dom .pallet-name-btn { color: var(--success); }
+    .type-imp .pallet-name-btn { color: var(--imp-color); }
+    .type-dom .pallet-count { color: var(--success); }
+    .type-dom .pallet-plus-hint { background: rgba(5, 150, 105, 0.12); color: var(--success); }
+
+    /* Half-height 2-Column Row: 장비&CML / 2Tag */
+    .half-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .half-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 76px;
+    }
+
+    .half-card.type-eq { border-color: var(--a-border); }
+    .half-card.type-twotag { border-color: rgba(5, 150, 105, 0.35); }
+
+    .half-card-bar {
+      height: 4px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .half-card.type-eq .half-card-bar { background: var(--a-color); }
+    .half-card.type-twotag .half-card-bar { background: var(--success); }
+
+    .half-card-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .half-card-tap {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      font-family: inherit;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .half-card.type-eq .half-card-tap:active { background: var(--a-bg); transform: scale(0.98); }
+    .half-card.type-twotag .half-card-tap:active { background: rgba(5, 150, 105, 0.12); transform: scale(0.98); }
+
+    .half-card-label {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .half-card-title {
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .half-card.type-eq .half-card-title,
+    .half-card.type-eq .half-card-num { color: var(--a-color); }
+    .half-card.type-twotag .half-card-title,
+    .half-card.type-twotag .half-card-num { color: var(--success); }
+
+    .half-card-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .half-card-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .half-card-minus {
+      width: 38px;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .half-card-minus:active {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .half-card-minus:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
     /* Box 4: 3단 / 1단 vertical split */
     .stack-vbox {
       flex: 1;
@@ -1395,37 +1516,71 @@
           </div>
         </div>
       </div>
+
+      <!-- Box 5: 국내 (팔레트 유형 칸 사이즈) -->
+      <div class="pallet-card type-dom">
+        <div class="pallet-top-bar"></div>
+        <div class="pallet-name-bar">
+          <span class="pallet-name-btn" style="cursor:default;">
+            <span class="pallet-name-text">국내</span>
+          </span>
+        </div>
+        <div class="pallet-tap-area" style="cursor:default;">
+          <div class="pallet-count" id="countDomestic">0</div>
+          <div class="pallet-plus-hint">자동계산</div>
+        </div>
+        <div class="pallet-footer">
+          <span class="footer-label">팔레트 - 수입 - 장비 + 2Tag</span>
+          <button class="minus-btn" type="button" style="visibility:hidden;" tabindex="-1">-1</button>
+        </div>
+      </div>
+
+      <!-- Box 6: 수입 (팔레트 유형 칸 사이즈) -->
+      <div class="pallet-card type-imp">
+        <div class="pallet-top-bar"></div>
+        <div class="pallet-name-bar">
+          <span class="pallet-name-btn" style="cursor:default;">
+            <span class="pallet-name-text">수입</span>
+          </span>
+        </div>
+        <button class="pallet-tap-area" id="tapImport" type="button">
+          <div class="pallet-count" id="countImport">0</div>
+          <div class="pallet-plus-hint">+1 상차</div>
+        </button>
+        <div class="pallet-footer">
+          <span class="footer-label">오입력</span>
+          <button class="minus-btn" id="minusImport" type="button">-1</button>
+        </div>
+      </div>
     </div>
 
-    <!-- 3-Column Row: 국내 / 수입 / 장비·CML -->
-    <div class="tri-grid">
-      <div class="tri-card dom">
-        <div class="tri-body" style="cursor:default;">
-          <span class="tri-label dom">국내</span>
-          <span class="tri-num dom" id="countDomestic">0</span>
-          <span class="tri-pill dom">자동계산</span>
+    <!-- Half-height 2-Column Row: 장비&CML / 2Tag -->
+    <div class="half-grid">
+      <div class="half-card type-eq">
+        <div class="half-card-bar"></div>
+        <div class="half-card-body">
+          <button class="half-card-tap" id="tapEquip" type="button">
+            <div class="half-card-label">
+              <span class="half-card-title">장비&amp;CML</span>
+              <span class="half-card-sub">+1 터치</span>
+            </div>
+            <span class="half-card-num" id="countEquip">0</span>
+          </button>
+          <button class="half-card-minus" id="minusEquip" type="button">-1</button>
         </div>
       </div>
 
-      <div class="tri-card imp">
-        <button class="tri-body" id="tapImport" type="button">
-          <span class="tri-label imp">수입</span>
-          <span class="tri-num imp" id="countImport">0</span>
-          <span class="tri-pill imp">+1 터치</span>
-        </button>
-        <div class="tri-footer">
-          <button class="tri-minus-btn" id="minusImport" type="button">-1</button>
-        </div>
-      </div>
-
-      <div class="tri-card eq">
-        <button class="tri-body" id="tapEquip" type="button">
-          <span class="tri-label eq">장비&amp;CML</span>
-          <span class="tri-num eq" id="countEquip">0</span>
-          <span class="tri-pill eq">+1 터치</span>
-        </button>
-        <div class="tri-footer">
-          <button class="tri-minus-btn" id="minusEquip" type="button">-1</button>
+      <div class="half-card type-twotag">
+        <div class="half-card-bar"></div>
+        <div class="half-card-body">
+          <button class="half-card-tap" id="tapTwoTag" type="button">
+            <div class="half-card-label">
+              <span class="half-card-title">2Tag</span>
+              <span class="half-card-sub">국내 +1</span>
+            </div>
+            <span class="half-card-num" id="countTwoTag">0</span>
+          </button>
+          <button class="half-card-minus" id="minusTwoTag" type="button">-1</button>
         </div>
       </div>
     </div>
@@ -1562,6 +1717,7 @@
       stack3Count: 'stack3_count',
       stack1Count: 'stack1_count',
       equipCount: 'equip_count',
+      twoTagCount: 'two_tag_count',
       cmlCount: 'cml_count',
       etcMemo: 'etc_memo',
       containerName: 'current_container_name',
@@ -1587,6 +1743,7 @@
       stack3Count: parseInt(localStorage.getItem(KEYS.stack3Count) || '0', 10) || 0,
       stack1Count: parseInt(localStorage.getItem(KEYS.stack1Count) || '0', 10) || 0,
       equipCount: parseInt(localStorage.getItem(KEYS.equipCount) || '0', 10) || 0,
+      twoTagCount: parseInt(localStorage.getItem(KEYS.twoTagCount) || '0', 10) || 0,
       cmlCount: parseInt(localStorage.getItem(KEYS.cmlCount) || '0', 10) || 0,
       etcMemo: localStorage.getItem(KEYS.etcMemo) || '',
       containerName: localStorage.getItem(KEYS.containerName) || '',
@@ -1658,6 +1815,9 @@
       tapEquip: document.getElementById('tapEquip'),
       minusEquip: document.getElementById('minusEquip'),
       countEquip: document.getElementById('countEquip'),
+      tapTwoTag: document.getElementById('tapTwoTag'),
+      minusTwoTag: document.getElementById('minusTwoTag'),
+      countTwoTag: document.getElementById('countTwoTag'),
       etcMemoInput: document.getElementById('etcMemoInput'),
       undoBtn: document.getElementById('undoBtn'),
       draftBtn: document.getElementById('draftBtn'),
@@ -1737,7 +1897,7 @@
       el.countW.textContent = state.countW;
 
       const currentSum = state.countA + state.countB + state.countW;
-      const domesticCount = Math.max(0, currentSum - state.importCount - state.equipCount);
+      const domesticCount = Math.max(0, currentSum - state.importCount - state.equipCount) + state.twoTagCount;
       const isOddWarning = (currentSum % 2) !== ((state.stack3Count + state.stack1Count) % 2);
       const baseCap = getTypeCap(state.containerType);
       const adjustedCap = baseCap > 0 ? Math.max(0, baseCap + state.stack3Count - state.stack1Count) : 0;
@@ -1752,6 +1912,7 @@
       el.countStack3.textContent = state.stack3Count;
       el.countStack1.textContent = state.stack1Count;
       el.countEquip.textContent = state.equipCount;
+      el.countTwoTag.textContent = state.twoTagCount;
       if (document.activeElement !== el.etcMemoInput) {
         el.etcMemoInput.value = state.etcMemo;
       }
@@ -1763,8 +1924,9 @@
       el.minusStack3.disabled = state.stack3Count <= 0;
       el.minusStack1.disabled = state.stack1Count <= 0;
       el.minusEquip.disabled = state.equipCount <= 0;
-      const hasAnyData = currentSum > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.etcMemo.trim().length > 0;
-      el.finishBtn.disabled = currentSum <= 0 && state.equipCount <= 0;
+      el.minusTwoTag.disabled = state.twoTagCount <= 0;
+      const hasAnyData = currentSum > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.twoTagCount > 0 || state.etcMemo.trim().length > 0;
+      el.finishBtn.disabled = currentSum <= 0 && state.equipCount <= 0 && state.twoTagCount <= 0;
       el.draftBtn.disabled = !hasAnyData;
 
       const undoMap = {
@@ -1775,6 +1937,7 @@
         STACK3: state.stack3Count,
         STACK1: state.stack1Count,
         EQUIP: state.equipCount,
+        TWOTAG: state.twoTagCount,
         CML: state.cmlCount
       };
       const hasUndoable = state.actionStack.some(act => (undoMap[act] || 0) > 0);
@@ -1795,7 +1958,8 @@
             const s3 = Number(item.stack3Count) || 0;
             const s1 = Number(item.stack1Count) || 0;
             const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
-            const dom = Math.max(0, a + b + w - imp - eq);
+            const t2 = Number(item.twoTagCount) || 0;
+            const dom = Math.max(0, a + b + w - imp - eq) + t2;
             const memo = item.etcMemo ? ` · 메모: ${escapeHtml(item.etcMemo)}` : '';
             const typeLabel = item.containerType ? ` (${escapeHtml(item.containerType)})` : '';
             return `
@@ -1805,7 +1969,7 @@
                   <span>${escapeHtml(item.containerName)}${typeLabel}</span>
                   <span class="history-item-time">${escapeHtml(item.time)}</span>
                 </div>
-                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq}${memo}</div>
+                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq} · 2Tag ${t2}${memo}</div>
               </div>
               <div class="item-actions">
                 <button class="btn-item-resume" type="button" onclick="resumeDraft(${idx})">이어하기</button>
@@ -1833,7 +1997,8 @@
             const s1 = Number(item.stack1Count) || 0;
             const totalPallets = a + b + w;
             const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
-            const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : Math.max(0, totalPallets - imp - eq);
+            const t2 = Number(item.twoTagCount) || 0;
+            const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : (Math.max(0, totalPallets - imp - eq) + t2);
             const memo = item.etcMemo ? ` · 메모: ${escapeHtml(item.etcMemo)}` : '';
             const typeLabel = item.containerType ? ` (${escapeHtml(item.containerType)})` : '';
             const baseCap = getTypeCap(item.containerType);
@@ -1846,7 +2011,7 @@
                   <span>${escapeHtml(item.containerName)}${typeLabel}</span>
                   <span class="history-item-time">${escapeHtml(item.time)}</span>
                 </div>
-                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq}${memo}</div>
+                <div class="history-item-detail">${escapeHtml(item.nameA || state.nameA)} ${a} · ${escapeHtml(item.nameB || state.nameB)} ${b} · ${escapeHtml(item.nameW || state.nameW)} ${w} | 국내 ${dom} · 수입 ${imp} | 3단 ${s3} · 1단 ${s1} | 장비&amp;CML ${eq} · 2Tag ${t2}${memo}</div>
               </div>
               <div class="item-actions">
                 <div class="history-item-total">${totalText}</div>
@@ -1889,6 +2054,9 @@
       } else if (type === 'EQUIP') {
         state.equipCount += 1;
         localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      } else if (type === 'TWOTAG') {
+        state.twoTagCount += 1;
+        localStorage.setItem(KEYS.twoTagCount, String(state.twoTagCount));
       } else if (type === 'CML') {
         state.cmlCount += 1;
         localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
@@ -1921,6 +2089,9 @@
       } else if (type === 'EQUIP' && state.equipCount > 0) {
         state.equipCount -= 1;
         localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      } else if (type === 'TWOTAG' && state.twoTagCount > 0) {
+        state.twoTagCount -= 1;
+        localStorage.setItem(KEYS.twoTagCount, String(state.twoTagCount));
       } else if (type === 'CML' && state.cmlCount > 0) {
         state.cmlCount -= 1;
         localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
@@ -1953,10 +2124,11 @@
         countB: state.countB,
         countW: state.countW,
         importCount: state.importCount,
-        domesticCount: Math.max(0, totalPallets - state.importCount - state.equipCount),
+        domesticCount: Math.max(0, totalPallets - state.importCount - state.equipCount) + state.twoTagCount,
         stack3Count: state.stack3Count,
         stack1Count: state.stack1Count,
         equipCount: state.equipCount,
+        twoTagCount: state.twoTagCount,
         cmlCount: state.cmlCount,
         etcMemo: state.etcMemo.trim(),
         actionStack: state.actionStack.slice(),
@@ -1972,6 +2144,7 @@
       state.stack3Count = 0;
       state.stack1Count = 0;
       state.equipCount = 0;
+      state.twoTagCount = 0;
       state.etcMemo = '';
       state.actionStack = [];
       if (resetContainer) {
@@ -1992,6 +2165,7 @@
       localStorage.setItem(KEYS.stack3Count, '0');
       localStorage.setItem(KEYS.stack1Count, '0');
       localStorage.setItem(KEYS.equipCount, '0');
+      localStorage.setItem(KEYS.twoTagCount, '0');
       localStorage.setItem(KEYS.etcMemo, '');
       localStorage.setItem(KEYS.actionStack, '[]');
     }
@@ -2000,7 +2174,7 @@
       const draft = state.drafts[idx];
       if (!draft) return;
 
-      const curHasData = (state.countA + state.countB + state.countW) > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.etcMemo.trim().length > 0;
+      const curHasData = (state.countA + state.countB + state.countW) > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.twoTagCount > 0 || state.etcMemo.trim().length > 0;
       state.drafts.splice(idx, 1);
       if (curHasData) {
         state.drafts.unshift(snapshotCurrent());
@@ -2017,6 +2191,7 @@
       state.stack3Count = Number(draft.stack3Count) || 0;
       state.stack1Count = Number(draft.stack1Count) || 0;
       state.equipCount = Number(draft.equipCount) || 0;
+      state.twoTagCount = Number(draft.twoTagCount) || 0;
       state.etcMemo = draft.etcMemo || '';
       state.actionStack = Array.isArray(draft.actionStack) ? draft.actionStack : [];
 
@@ -2032,6 +2207,7 @@
       localStorage.setItem(KEYS.stack3Count, String(state.stack3Count));
       localStorage.setItem(KEYS.stack1Count, String(state.stack1Count));
       localStorage.setItem(KEYS.equipCount, String(state.equipCount));
+      localStorage.setItem(KEYS.twoTagCount, String(state.twoTagCount));
       localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
       localStorage.setItem(KEYS.etcMemo, state.etcMemo);
       localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
@@ -2091,6 +2267,8 @@
     el.minusStack1.addEventListener('click', () => subCount('STACK1'));
     el.tapEquip.addEventListener('click', () => addCount('EQUIP'));
     el.minusEquip.addEventListener('click', () => subCount('EQUIP'));
+    el.tapTwoTag.addEventListener('click', () => addCount('TWOTAG'));
+    el.minusTwoTag.addEventListener('click', () => subCount('TWOTAG'));
 
     el.etcMemoInput.addEventListener('input', (e) => {
       state.etcMemo = e.target.value;
@@ -2106,6 +2284,7 @@
         STACK3: () => state.stack3Count,
         STACK1: () => state.stack1Count,
         EQUIP: () => state.equipCount,
+        TWOTAG: () => state.twoTagCount,
         CML: () => state.cmlCount
       };
       let popped = null;
@@ -2192,7 +2371,9 @@
         const s1 = Number(item.stack1Count) || 0;
         const itemTotal = a + b + w;
         const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
-        const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : Math.max(0, itemTotal - imp - eq);
+        const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
+        const t2 = Number(item.twoTagCount) || 0;
+        const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : (Math.max(0, itemTotal - imp - eq) + t2);
         sumA += a;
         sumB += b;
         sumW += w;
@@ -2206,19 +2387,19 @@
         const baseCap = getTypeCap(item.containerType);
         const adjCap = baseCap > 0 ? Math.max(0, baseCap + s3 - s1) : 0;
         const totalStr = baseCap > 0 ? `${itemTotal}/${adjCap}장` : `${itemTotal}장`;
-        lines.push(`- ${item.containerName}${typeLabel} (${item.time}): ${item.nameA || state.nameA} ${a} / ${item.nameB || state.nameB} ${b} / ${item.nameW || state.nameW} ${w} · 총 ${totalStr} (국내 ${dom}, 수입 ${imp} | 3단 ${s3}, 1단 ${s1} | 장비&CML ${eq}${memo})`);
+        lines.push(`- ${item.containerName}${typeLabel} (${item.time}): ${item.nameA || state.nameA} ${a} / ${item.nameB || state.nameB} ${b} / ${item.nameW || state.nameW} ${w} · 총 ${totalStr} (국내 ${dom}, 수입 ${imp} | 3단 ${s3}, 1단 ${s1} | 장비&CML ${eq}, 2Tag ${t2}${memo})`);
       });
 
       const curTotal = state.countA + state.countB + state.countW;
-      if (curTotal > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0) {
-        const curDom = Math.max(0, curTotal - state.importCount - state.equipCount);
+      if (curTotal > 0 || state.importCount > 0 || state.stack3Count > 0 || state.stack1Count > 0 || state.equipCount > 0 || state.twoTagCount > 0) {
+        const curDom = Math.max(0, curTotal - state.importCount - state.equipCount) + state.twoTagCount;
         const curMemo = state.etcMemo.trim() ? ` / 메모: ${state.etcMemo.trim()}` : '';
         const curTypeLabel = state.containerType ? ` (${state.containerType})` : '';
         const curBaseCap = getTypeCap(state.containerType);
         const curAdjCap = curBaseCap > 0 ? Math.max(0, curBaseCap + state.stack3Count - state.stack1Count) : 0;
         const curTotalStr = curBaseCap > 0 ? `${curTotal}/${curAdjCap}장` : `${curTotal}장`;
         const curLabel = getDisplayContainerName() || '진행 중 컨테이너';
-        lines.push(`- ${curLabel}${curTypeLabel} (진행 중): ${state.nameA} ${state.countA} / ${state.nameB} ${state.countB} / ${state.nameW} ${state.countW} · 총 ${curTotalStr} (국내 ${curDom}, 수입 ${state.importCount} | 3단 ${state.stack3Count}, 1단 ${state.stack1Count} | 장비&CML ${state.equipCount}${curMemo})`);
+        lines.push(`- ${curLabel}${curTypeLabel} (진행 중): ${state.nameA} ${state.countA} / ${state.nameB} ${state.countB} / ${state.nameW} ${state.countW} · 총 ${curTotalStr} (국내 ${curDom}, 수입 ${state.importCount} | 3단 ${state.stack3Count}, 1단 ${state.stack1Count} | 장비&CML ${state.equipCount}, 2Tag ${state.twoTagCount}${curMemo})`);
       }
 
       const grandTotal = sumA + sumB + sumW;
