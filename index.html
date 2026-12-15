@@ -1140,6 +1140,85 @@
       gap: 8px;
     }
 
+    .remaining-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .rem-card {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .rem-card:active {
+      transform: scale(0.96);
+    }
+
+    .rem-card.rem-aj {
+      background: var(--a-bg);
+      border-color: var(--a-border);
+      color: var(--a-color);
+    }
+
+    .rem-card.rem-kpp {
+      background: var(--b-bg);
+      border-color: var(--b-border);
+      color: var(--b-color);
+    }
+
+    .rem-card.rem-wood {
+      background: var(--w-bg);
+      border-color: var(--w-border);
+      color: var(--w-color);
+    }
+
+    .rem-card.rem-etc {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .rem-label {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .rem-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .rem-minus {
+      width: 100%;
+      margin-top: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 3px 0;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .rem-minus:active {
+      background: var(--border);
+    }
+
     .history-empty {
       font-size: 13px;
       color: var(--text-muted);
@@ -1618,6 +1697,36 @@
         <div class="history-empty">아직 완료된 컨테이너가 없어요.</div>
       </div>
     </div>
+
+    <!-- Remaining (Unshipped) Pallets 1x4 -->
+    <div class="history-card">
+      <div class="history-header">
+        <span class="history-title">출고되지 않은 남은 팔레트</span>
+        <button class="btn-clear-log" id="clearRemBtn" type="button">초기화</button>
+      </div>
+      <div class="remaining-grid">
+        <div class="rem-card rem-aj" id="remTapAJ" role="button" tabindex="0">
+          <span class="rem-label">AJ</span>
+          <span class="rem-count" id="remCountAJ">0</span>
+          <button class="rem-minus" id="remMinusAJ" type="button" aria-label="AJ 남은 수량 1 빼기">-</button>
+        </div>
+        <div class="rem-card rem-kpp" id="remTapKPP" role="button" tabindex="0">
+          <span class="rem-label">KPP</span>
+          <span class="rem-count" id="remCountKPP">0</span>
+          <button class="rem-minus" id="remMinusKPP" type="button" aria-label="KPP 남은 수량 1 빼기">-</button>
+        </div>
+        <div class="rem-card rem-wood" id="remTapWood" role="button" tabindex="0">
+          <span class="rem-label">목재</span>
+          <span class="rem-count" id="remCountWood">0</span>
+          <button class="rem-minus" id="remMinusWood" type="button" aria-label="목재 남은 수량 1 빼기">-</button>
+        </div>
+        <div class="rem-card rem-etc" id="remTapEtc" role="button" tabindex="0">
+          <span class="rem-label">기타</span>
+          <span class="rem-count" id="remCountEtc">0</span>
+          <button class="rem-minus" id="remMinusEtc" type="button" aria-label="기타 남은 수량 1 빼기">-</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Container Settings Modal -->
@@ -1726,7 +1835,11 @@
       containerType: 'current_container_type',
       actionStack: 'action_stack',
       drafts: 'drafts_log',
-      history: 'history_log'
+      history: 'history_log',
+      remAJ: 'rem_aj_count',
+      remKPP: 'rem_kpp_count',
+      remWood: 'rem_wood_count',
+      remEtc: 'rem_etc_count'
     };
 
     const savedNameA = localStorage.getItem(KEYS.nameA);
@@ -1773,11 +1886,16 @@
         } catch {
           return [];
         }
-      })()
+      })(),
+      remAJ: parseInt(localStorage.getItem(KEYS.remAJ) || '0', 10) || 0,
+      remKPP: parseInt(localStorage.getItem(KEYS.remKPP) || '0', 10) || 0,
+      remWood: parseInt(localStorage.getItem(KEYS.remWood) || '0', 10) || 0,
+      remEtc: parseInt(localStorage.getItem(KEYS.remEtc) || '0', 10) || 0
     };
 
     let finishConfirmTimer = null;
     let clearConfirmTimer = null;
+    let clearRemConfirmTimer = null;
     let tempSelectedType = '';
     let tempSelectedStore = '';
 
@@ -1830,6 +1948,19 @@
       historyCount: document.getElementById('historyCount'),
       historyList: document.getElementById('historyList'),
       clearLogBtn: document.getElementById('clearLogBtn'),
+      remTapAJ: document.getElementById('remTapAJ'),
+      remTapKPP: document.getElementById('remTapKPP'),
+      remTapWood: document.getElementById('remTapWood'),
+      remTapEtc: document.getElementById('remTapEtc'),
+      remCountAJ: document.getElementById('remCountAJ'),
+      remCountKPP: document.getElementById('remCountKPP'),
+      remCountWood: document.getElementById('remCountWood'),
+      remCountEtc: document.getElementById('remCountEtc'),
+      remMinusAJ: document.getElementById('remMinusAJ'),
+      remMinusKPP: document.getElementById('remMinusKPP'),
+      remMinusWood: document.getElementById('remMinusWood'),
+      remMinusEtc: document.getElementById('remMinusEtc'),
+      clearRemBtn: document.getElementById('clearRemBtn'),
       renameModal: document.getElementById('renameModal'),
       modalTitle: document.getElementById('modalTitle'),
       modalCancel: document.getElementById('modalCancel'),
@@ -2026,6 +2157,11 @@
       if (el.exportBox.classList.contains('open')) {
         el.exportBox.textContent = buildSummaryText() + '\n\n(길게 눌러 복사하세요)';
       }
+
+      el.remCountAJ.textContent = state.remAJ;
+      el.remCountKPP.textContent = state.remKPP;
+      el.remCountWood.textContent = state.remWood;
+      el.remCountEtc.textContent = state.remEtc;
     }
 
     function addCount(type) {
@@ -2403,8 +2539,58 @@
 
       const grandTotal = sumA + sumB + sumW;
       const header = `[팔레트 상차 기록] 총 ${grandTotal}장 (${state.nameA} ${sumA} / ${state.nameB} ${sumB} / ${state.nameW} ${sumW} | 국내 ${sumDomestic} / 수입 ${sumImport} | 3단 ${sumStack3} / 1단 ${sumStack1} | 장비&CML ${sumEquip})`;
+      const remTotal = state.remAJ + state.remKPP + state.remWood + state.remEtc;
+      if (remTotal > 0) {
+        lines.push(`[남은 팔레트] AJ ${state.remAJ} / KPP ${state.remKPP} / 목재 ${state.remWood} / 기타 ${state.remEtc} (총 ${remTotal}장)`);
+      }
       return [header, ...lines].join('\n');
     }
+
+    function changeRem(key, delta) {
+      playClickSound();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch {}
+      }
+      state[key] = Math.max(0, (state[key] || 0) + delta);
+      localStorage.setItem(KEYS[key], String(state[key]));
+      render();
+    }
+
+    el.remTapAJ.addEventListener('click', () => changeRem('remAJ', 1));
+    el.remTapKPP.addEventListener('click', () => changeRem('remKPP', 1));
+    el.remTapWood.addEventListener('click', () => changeRem('remWood', 1));
+    el.remTapEtc.addEventListener('click', () => changeRem('remEtc', 1));
+
+    el.remMinusAJ.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remAJ', -1); });
+    el.remMinusKPP.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remKPP', -1); });
+    el.remMinusWood.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remWood', -1); });
+    el.remMinusEtc.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remEtc', -1); });
+
+    el.clearRemBtn.addEventListener('click', () => {
+      if (state.remAJ + state.remKPP + state.remWood + state.remEtc === 0) return;
+      if (!el.clearRemBtn.classList.contains('confirming')) {
+        el.clearRemBtn.classList.add('confirming');
+        el.clearRemBtn.textContent = '초기화? (재터치)';
+        clearRemConfirmTimer = setTimeout(() => {
+          el.clearRemBtn.classList.remove('confirming');
+          el.clearRemBtn.textContent = '초기화';
+        }, 3000);
+        return;
+      }
+      clearTimeout(clearRemConfirmTimer);
+      el.clearRemBtn.classList.remove('confirming');
+      el.clearRemBtn.textContent = '초기화';
+      state.remAJ = 0;
+      state.remKPP = 0;
+      state.remWood = 0;
+      state.remEtc = 0;
+      localStorage.setItem(KEYS.remAJ, '0');
+      localStorage.setItem(KEYS.remKPP, '0');
+      localStorage.setItem(KEYS.remWood, '0');
+      localStorage.setItem(KEYS.remEtc, '0');
+      showToast('남은 팔레트 수량을 초기화했어요');
+      render();
+    });
 
     el.copyBtn.addEventListener('click', () => {
       const isOpen = el.exportBox.classList.toggle('open');
