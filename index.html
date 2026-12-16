@@ -1146,6 +1146,91 @@
       gap: 8px;
     }
 
+    .rem-slots-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rem-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .rem-slot:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .rem-slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rem-slot-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rem-slot-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rem-store-btn {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .rem-store-btn.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .rem-store-btn:active {
+      transform: scale(0.97);
+    }
+
+    .rem-slot-clear {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .rem-slot-clear.confirming {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
     .rem-card {
       background: var(--surface-2);
       border: 1.5px solid var(--border);
@@ -1698,33 +1783,23 @@
       </div>
     </div>
 
-    <!-- Remaining (Unshipped) Pallets 1x4 -->
+    <!-- Remaining (Unshipped) Pallets x3 -->
     <div class="history-card">
       <div class="history-header">
         <span class="history-title">출고되지 않은 남은 팔레트</span>
-        <button class="btn-clear-log" id="clearRemBtn" type="button">초기화</button>
       </div>
-      <div class="remaining-grid">
-        <div class="rem-card rem-aj" id="remTapAJ" role="button" tabindex="0">
-          <span class="rem-label">AJ</span>
-          <span class="rem-count" id="remCountAJ">0</span>
-          <button class="rem-minus" id="remMinusAJ" type="button" aria-label="AJ 남은 수량 1 빼기">-</button>
-        </div>
-        <div class="rem-card rem-kpp" id="remTapKPP" role="button" tabindex="0">
-          <span class="rem-label">KPP</span>
-          <span class="rem-count" id="remCountKPP">0</span>
-          <button class="rem-minus" id="remMinusKPP" type="button" aria-label="KPP 남은 수량 1 빼기">-</button>
-        </div>
-        <div class="rem-card rem-wood" id="remTapWood" role="button" tabindex="0">
-          <span class="rem-label">목재</span>
-          <span class="rem-count" id="remCountWood">0</span>
-          <button class="rem-minus" id="remMinusWood" type="button" aria-label="목재 남은 수량 1 빼기">-</button>
-        </div>
-        <div class="rem-card rem-etc" id="remTapEtc" role="button" tabindex="0">
-          <span class="rem-label">기타</span>
-          <span class="rem-count" id="remCountEtc">0</span>
-          <button class="rem-minus" id="remMinusEtc" type="button" aria-label="기타 남은 수량 1 빼기">-</button>
-        </div>
+      <div class="rem-slots-wrap" id="remSlotsWrap"></div>
+    </div>
+  </div>
+
+  <!-- Remaining Pallet Store Picker Modal -->
+  <div class="modal-backdrop" id="remStoreModal">
+    <div class="modal-box">
+      <div class="modal-title" id="remStoreModalTitle">남은 팔레트 점포 선택</div>
+      <div class="store-grid" id="remStoreGrid"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="remStoreClear" type="button">선택 해제</button>
+        <button class="modal-btn primary" id="remStoreCancel" type="button">닫기</button>
       </div>
     </div>
   </div>
@@ -1835,12 +1910,14 @@
       containerType: 'current_container_type',
       actionStack: 'action_stack',
       drafts: 'drafts_log',
-      history: 'history_log',
-      remAJ: 'rem_aj_count',
-      remKPP: 'rem_kpp_count',
-      remWood: 'rem_wood_count',
-      remEtc: 'rem_etc_count'
+      history: 'history_log'
     };
+
+    const REM_KEYS = [
+      { aj: 'rem_aj_count', kpp: 'rem_kpp_count', wood: 'rem_wood_count', etc: 'rem_etc_count', store: 'rem_1_store' },
+      { aj: 'rem_2_aj_count', kpp: 'rem_2_kpp_count', wood: 'rem_2_wood_count', etc: 'rem_2_etc_count', store: 'rem_2_store' },
+      { aj: 'rem_3_aj_count', kpp: 'rem_3_kpp_count', wood: 'rem_3_wood_count', etc: 'rem_3_etc_count', store: 'rem_3_store' }
+    ];
 
     const savedNameA = localStorage.getItem(KEYS.nameA);
     const savedNameB = localStorage.getItem(KEYS.nameB);
@@ -1887,10 +1964,13 @@
           return [];
         }
       })(),
-      remAJ: parseInt(localStorage.getItem(KEYS.remAJ) || '0', 10) || 0,
-      remKPP: parseInt(localStorage.getItem(KEYS.remKPP) || '0', 10) || 0,
-      remWood: parseInt(localStorage.getItem(KEYS.remWood) || '0', 10) || 0,
-      remEtc: parseInt(localStorage.getItem(KEYS.remEtc) || '0', 10) || 0
+      remSlots: REM_KEYS.map(rk => ({
+        store: localStorage.getItem(rk.store) || '',
+        aj: parseInt(localStorage.getItem(rk.aj) || '0', 10) || 0,
+        kpp: parseInt(localStorage.getItem(rk.kpp) || '0', 10) || 0,
+        wood: parseInt(localStorage.getItem(rk.wood) || '0', 10) || 0,
+        etc: parseInt(localStorage.getItem(rk.etc) || '0', 10) || 0
+      }))
     };
 
     let finishConfirmTimer = null;
@@ -1948,25 +2028,21 @@
       historyCount: document.getElementById('historyCount'),
       historyList: document.getElementById('historyList'),
       clearLogBtn: document.getElementById('clearLogBtn'),
-      remTapAJ: document.getElementById('remTapAJ'),
-      remTapKPP: document.getElementById('remTapKPP'),
-      remTapWood: document.getElementById('remTapWood'),
-      remTapEtc: document.getElementById('remTapEtc'),
-      remCountAJ: document.getElementById('remCountAJ'),
-      remCountKPP: document.getElementById('remCountKPP'),
-      remCountWood: document.getElementById('remCountWood'),
-      remCountEtc: document.getElementById('remCountEtc'),
-      remMinusAJ: document.getElementById('remMinusAJ'),
-      remMinusKPP: document.getElementById('remMinusKPP'),
-      remMinusWood: document.getElementById('remMinusWood'),
-      remMinusEtc: document.getElementById('remMinusEtc'),
-      clearRemBtn: document.getElementById('clearRemBtn'),
+      remSlotsWrap: document.getElementById('remSlotsWrap'),
+      remStoreModal: document.getElementById('remStoreModal'),
+      remStoreModalTitle: document.getElementById('remStoreModalTitle'),
+      remStoreGrid: document.getElementById('remStoreGrid'),
+      remStoreClear: document.getElementById('remStoreClear'),
+      remStoreCancel: document.getElementById('remStoreCancel'),
       renameModal: document.getElementById('renameModal'),
       modalTitle: document.getElementById('modalTitle'),
       modalCancel: document.getElementById('modalCancel'),
       modalSave: document.getElementById('modalSave'),
       toast: document.getElementById('toast')
     };
+
+    const clearRemTimers = [null, null, null];
+    let activeRemStoreSlot = -1;
 
     function showToast(msg) {
       el.toast.textContent = msg;
@@ -2158,10 +2234,39 @@
         el.exportBox.textContent = buildSummaryText() + '\n\n(길게 눌러 복사하세요)';
       }
 
-      el.remCountAJ.textContent = state.remAJ;
-      el.remCountKPP.textContent = state.remKPP;
-      el.remCountWood.textContent = state.remWood;
-      el.remCountEtc.textContent = state.remEtc;
+      renderRemainingSlots();
+    }
+
+    function renderRemainingSlots() {
+      const types = [
+        { field: 'aj', label: 'AJ', cls: 'rem-aj' },
+        { field: 'kpp', label: 'KPP', cls: 'rem-kpp' },
+        { field: 'wood', label: '목재', cls: 'rem-wood' },
+        { field: 'etc', label: '기타', cls: 'rem-etc' }
+      ];
+      el.remSlotsWrap.innerHTML = state.remSlots.map((slot, idx) => {
+        const storeLabel = slot.store ? slot.store : '점포 선택';
+        const storeSelCls = slot.store ? ' selected' : '';
+        const cardsHtml = types.map(t => `
+          <div class="rem-card ${t.cls}" data-rem-slot="${idx}" data-rem-field="${t.field}" role="button" tabindex="0">
+            <span class="rem-label">${t.label}</span>
+            <span class="rem-count">${slot[t.field]}</span>
+            <button class="rem-minus" type="button" data-rem-minus="1" data-rem-slot="${idx}" data-rem-field="${t.field}" aria-label="${idx + 1}번 ${t.label} 남은 수량 1 빼기">-</button>
+          </div>
+        `).join('');
+        return `
+          <div class="rem-slot">
+            <div class="rem-slot-header">
+              <div class="rem-slot-left">
+                <span class="rem-slot-num">#${idx + 1}</span>
+                <button class="rem-store-btn${storeSelCls}" type="button" data-rem-store-slot="${idx}">${escapeHtml(storeLabel)} ▾</button>
+              </div>
+              <button class="rem-slot-clear" type="button" data-rem-clear-slot="${idx}">초기화</button>
+            </div>
+            <div class="remaining-grid">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function addCount(type) {
@@ -2539,57 +2644,122 @@
 
       const grandTotal = sumA + sumB + sumW;
       const header = `[팔레트 상차 기록] 총 ${grandTotal}장 (${state.nameA} ${sumA} / ${state.nameB} ${sumB} / ${state.nameW} ${sumW} | 국내 ${sumDomestic} / 수입 ${sumImport} | 3단 ${sumStack3} / 1단 ${sumStack1} | 장비&CML&대물 ${sumEquip})`;
-      const remTotal = state.remAJ + state.remKPP + state.remWood + state.remEtc;
-      if (remTotal > 0) {
-        lines.push(`[남은 팔레트] AJ ${state.remAJ} / KPP ${state.remKPP} / 목재 ${state.remWood} / 기타 ${state.remEtc} (총 ${remTotal}장)`);
-      }
+      state.remSlots.forEach((slot, idx) => {
+        const slotTotal = slot.aj + slot.kpp + slot.wood + slot.etc;
+        if (slotTotal > 0 || slot.store) {
+          const storePart = slot.store ? ` · ${slot.store}` : '';
+          lines.push(`[남은 팔레트 #${idx + 1}${storePart}] AJ ${slot.aj} / KPP ${slot.kpp} / 목재 ${slot.wood} / 기타 ${slot.etc} (총 ${slotTotal}장)`);
+        }
+      });
       return [header, ...lines].join('\n');
     }
 
-    function changeRem(key, delta) {
+    function changeRemSlot(slotIdx, field, delta) {
+      const slot = state.remSlots[slotIdx];
+      const rk = REM_KEYS[slotIdx];
+      if (!slot || !rk) return;
       playClickSound();
       if (navigator.vibrate) {
         try { navigator.vibrate(25); } catch {}
       }
-      state[key] = Math.max(0, (state[key] || 0) + delta);
-      localStorage.setItem(KEYS[key], String(state[key]));
+      slot[field] = Math.max(0, (slot[field] || 0) + delta);
+      localStorage.setItem(rk[field], String(slot[field]));
       render();
     }
 
-    el.remTapAJ.addEventListener('click', () => changeRem('remAJ', 1));
-    el.remTapKPP.addEventListener('click', () => changeRem('remKPP', 1));
-    el.remTapWood.addEventListener('click', () => changeRem('remWood', 1));
-    el.remTapEtc.addEventListener('click', () => changeRem('remEtc', 1));
+    function openRemStoreModal(slotIdx) {
+      activeRemStoreSlot = slotIdx;
+      const currentStore = (state.remSlots[slotIdx] && state.remSlots[slotIdx].store) || '';
+      el.remStoreModalTitle.textContent = `남은 팔레트 #${slotIdx + 1} 점포 선택`;
+      el.remStoreGrid.innerHTML = STORES.map(s => {
+        const sel = s === currentStore ? ' selected' : '';
+        return `<button class="store-opt-btn${sel}" type="button" data-rem-store-val="${escapeHtml(s)}">${escapeHtml(s)}</button>`;
+      }).join('');
+      el.remStoreGrid.querySelectorAll('.store-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-rem-store-val') || '';
+          const slot = state.remSlots[activeRemStoreSlot];
+          const rk = REM_KEYS[activeRemStoreSlot];
+          if (slot && rk) {
+            slot.store = (slot.store === val) ? '' : val;
+            localStorage.setItem(rk.store, slot.store);
+            render();
+          }
+          el.remStoreModal.classList.remove('open');
+        });
+      });
+      el.remStoreModal.classList.add('open');
+    }
 
-    el.remMinusAJ.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remAJ', -1); });
-    el.remMinusKPP.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remKPP', -1); });
-    el.remMinusWood.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remWood', -1); });
-    el.remMinusEtc.addEventListener('click', (e) => { e.stopPropagation(); changeRem('remEtc', -1); });
+    el.remStoreClear.addEventListener('click', () => {
+      if (activeRemStoreSlot >= 0 && state.remSlots[activeRemStoreSlot]) {
+        state.remSlots[activeRemStoreSlot].store = '';
+        localStorage.setItem(REM_KEYS[activeRemStoreSlot].store, '');
+        render();
+      }
+      el.remStoreModal.classList.remove('open');
+    });
+    el.remStoreCancel.addEventListener('click', () => el.remStoreModal.classList.remove('open'));
+    el.remStoreModal.addEventListener('click', (e) => {
+      if (e.target === el.remStoreModal) el.remStoreModal.classList.remove('open');
+    });
 
-    el.clearRemBtn.addEventListener('click', () => {
-      if (state.remAJ + state.remKPP + state.remWood + state.remEtc === 0) return;
-      if (!el.clearRemBtn.classList.contains('confirming')) {
-        el.clearRemBtn.classList.add('confirming');
-        el.clearRemBtn.textContent = '초기화? (재터치)';
-        clearRemConfirmTimer = setTimeout(() => {
-          el.clearRemBtn.classList.remove('confirming');
-          el.clearRemBtn.textContent = '초기화';
-        }, 3000);
+    el.remSlotsWrap.addEventListener('click', (e) => {
+      const storeBtn = e.target.closest('[data-rem-store-slot]');
+      if (storeBtn) {
+        const idx = parseInt(storeBtn.getAttribute('data-rem-store-slot'), 10);
+        openRemStoreModal(idx);
         return;
       }
-      clearTimeout(clearRemConfirmTimer);
-      el.clearRemBtn.classList.remove('confirming');
-      el.clearRemBtn.textContent = '초기화';
-      state.remAJ = 0;
-      state.remKPP = 0;
-      state.remWood = 0;
-      state.remEtc = 0;
-      localStorage.setItem(KEYS.remAJ, '0');
-      localStorage.setItem(KEYS.remKPP, '0');
-      localStorage.setItem(KEYS.remWood, '0');
-      localStorage.setItem(KEYS.remEtc, '0');
-      showToast('남은 팔레트 수량을 초기화했어요');
-      render();
+
+      const clearBtn = e.target.closest('[data-rem-clear-slot]');
+      if (clearBtn) {
+        const idx = parseInt(clearBtn.getAttribute('data-rem-clear-slot'), 10);
+        const slot = state.remSlots[idx];
+        const rk = REM_KEYS[idx];
+        if (!slot || !rk) return;
+        if (slot.aj + slot.kpp + slot.wood + slot.etc === 0 && !slot.store) return;
+        if (!clearBtn.classList.contains('confirming')) {
+          clearBtn.classList.add('confirming');
+          clearBtn.textContent = '초기화? (재터치)';
+          clearTimeout(clearRemTimers[idx]);
+          clearRemTimers[idx] = setTimeout(() => {
+            clearBtn.classList.remove('confirming');
+            clearBtn.textContent = '초기화';
+          }, 3000);
+          return;
+        }
+        clearTimeout(clearRemTimers[idx]);
+        slot.store = '';
+        slot.aj = 0;
+        slot.kpp = 0;
+        slot.wood = 0;
+        slot.etc = 0;
+        localStorage.setItem(rk.store, '');
+        localStorage.setItem(rk.aj, '0');
+        localStorage.setItem(rk.kpp, '0');
+        localStorage.setItem(rk.wood, '0');
+        localStorage.setItem(rk.etc, '0');
+        showToast(`남은 팔레트 #${idx + 1}을 초기화했어요`);
+        render();
+        return;
+      }
+
+      const minusBtn = e.target.closest('[data-rem-minus]');
+      if (minusBtn) {
+        e.stopPropagation();
+        const idx = parseInt(minusBtn.getAttribute('data-rem-slot'), 10);
+        const field = minusBtn.getAttribute('data-rem-field');
+        changeRemSlot(idx, field, -1);
+        return;
+      }
+
+      const card = e.target.closest('.rem-card[data-rem-slot]');
+      if (card) {
+        const idx = parseInt(card.getAttribute('data-rem-slot'), 10);
+        const field = card.getAttribute('data-rem-field');
+        changeRemSlot(idx, field, 1);
+      }
     });
 
     el.copyBtn.addEventListener('click', () => {
