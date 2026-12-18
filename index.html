@@ -1699,6 +1699,63 @@
       color: #ffffff;
     }
 
+    .modal-btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .minus-confirm-box {
+      max-width: 360px;
+      gap: 12px;
+    }
+
+    .minus-confirm-desc {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .minus-confirm-desc strong {
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+    }
+
+    .minus-confirm-actions .modal-btn {
+      flex: 1;
+      min-height: 48px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* Long-press guarded minus buttons */
+    [data-hold-minus] {
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s ease, background 0.08s ease, color 0.08s ease;
+    }
+
+    [data-hold-minus].holding {
+      background: var(--danger-bg) !important;
+      color: var(--danger) !important;
+      border-color: var(--danger) !important;
+      transform: scale(0.94);
+    }
+
+    [data-hold-minus].nudge {
+      animation: minusNudge 0.24s ease;
+    }
+
+    @keyframes minusNudge {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
     .type-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1731,6 +1788,10 @@
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       opacity: 0.8;
+    }
+
+    #minusConfirmModal {
+      z-index: 55;
     }
 
     .toast {
@@ -1791,7 +1852,7 @@
         </button>
         <div class="pallet-footer">
           <span class="footer-label">오입력</span>
-          <button class="minus-btn" id="minusA" type="button">-1</button>
+          <button class="minus-btn" id="minusA" type="button" data-hold-minus data-minus-key="A" data-minus-name="AJ">-1</button>
         </div>
       </div>
 
@@ -1809,7 +1870,7 @@
         </button>
         <div class="pallet-footer">
           <span class="footer-label">오입력</span>
-          <button class="minus-btn" id="minusB" type="button">-1</button>
+          <button class="minus-btn" id="minusB" type="button" data-hold-minus data-minus-key="B" data-minus-name="KPP">-1</button>
         </div>
       </div>
 
@@ -1827,7 +1888,7 @@
         </button>
         <div class="pallet-footer">
           <span class="footer-label">오입력</span>
-          <button class="minus-btn" id="minusW" type="button">-1</button>
+          <button class="minus-btn" id="minusW" type="button" data-hold-minus data-minus-key="W" data-minus-name="목재">-1</button>
         </div>
       </div>
 
@@ -1843,7 +1904,7 @@
               </div>
               <span class="stack-half-num" id="countStack3">0</span>
             </button>
-            <button class="stack-half-minus" id="minusStack3" type="button">-1</button>
+            <button class="stack-half-minus" id="minusStack3" type="button" data-hold-minus data-minus-key="STACK3" data-minus-name="3단">-1</button>
           </div>
           <div class="stack-half">
             <button class="stack-half-tap s1" id="tapStack1" type="button">
@@ -1853,7 +1914,7 @@
               </div>
               <span class="stack-half-num" id="countStack1">0</span>
             </button>
-            <button class="stack-half-minus" id="minusStack1" type="button">-1</button>
+            <button class="stack-half-minus" id="minusStack1" type="button" data-hold-minus data-minus-key="STACK1" data-minus-name="1단">-1</button>
           </div>
         </div>
       </div>
@@ -1890,7 +1951,7 @@
         </button>
         <div class="pallet-footer">
           <span class="footer-label">오입력</span>
-          <button class="minus-btn" id="minusImport" type="button">-1</button>
+          <button class="minus-btn" id="minusImport" type="button" data-hold-minus data-minus-key="IMPORT" data-minus-name="수입">-1</button>
         </div>
       </div>
     </div>
@@ -1907,7 +1968,7 @@
             </div>
             <span class="half-card-num" id="countEquip">0</span>
           </button>
-          <button class="half-card-minus" id="minusEquip" type="button">-1</button>
+          <button class="half-card-minus" id="minusEquip" type="button" data-hold-minus data-minus-key="EQUIP" data-minus-name="장비&amp;CML&amp;대물">-1</button>
         </div>
       </div>
 
@@ -1921,7 +1982,7 @@
             </div>
             <span class="half-card-num" id="countTwoTag">0</span>
           </button>
-          <button class="half-card-minus" id="minusTwoTag" type="button">-1</button>
+          <button class="half-card-minus" id="minusTwoTag" type="button" data-hold-minus data-minus-key="TWOTAG" data-minus-name="2Tag">-1</button>
         </div>
       </div>
     </div>
@@ -1970,19 +2031,31 @@
       </div>
     </div>
 
-    <!-- Remaining (Unshipped) Pallets x3 -->
+    <!-- Unshipped (미출고) Pallets x3 -->
     <div class="history-card">
       <div class="history-header">
-        <span class="history-title">출고되지 않은 남은 팔레트</span>
+        <span class="history-title">미출고 팔레트</span>
       </div>
       <div class="rem-slots-wrap" id="remSlotsWrap"></div>
     </div>
   </div>
 
-  <!-- Remaining Pallet Store Picker Modal -->
+  <!-- Minus Long-press Confirmation Modal -->
+  <div class="modal-backdrop" id="minusConfirmModal" role="dialog" aria-modal="true" aria-labelledby="minusConfirmTitle" aria-describedby="minusConfirmDesc">
+    <div class="modal-box minus-confirm-box">
+      <div class="modal-title" id="minusConfirmTitle">1개 뺄까요?</div>
+      <div class="minus-confirm-desc" id="minusConfirmDesc"></div>
+      <div class="modal-actions minus-confirm-actions">
+        <button class="modal-btn" id="minusConfirmCancel" type="button">취소</button>
+        <button class="modal-btn danger" id="minusConfirmOk" type="button">빼기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 미출고 Pallet Store Picker Modal -->
   <div class="modal-backdrop" id="remStoreModal">
     <div class="modal-box">
-      <div class="modal-title" id="remStoreModalTitle">남은 팔레트 점포 선택</div>
+      <div class="modal-title" id="remStoreModalTitle">미출고 팔레트 점포 선택</div>
       <div class="store-grid" id="remStoreGrid"></div>
       <div class="modal-actions">
         <button class="modal-btn" id="remStoreClear" type="button">선택 해제</button>
@@ -2234,6 +2307,10 @@
       remStoreGrid: document.getElementById('remStoreGrid'),
       remStoreClear: document.getElementById('remStoreClear'),
       remStoreCancel: document.getElementById('remStoreCancel'),
+      minusConfirmModal: document.getElementById('minusConfirmModal'),
+      minusConfirmDesc: document.getElementById('minusConfirmDesc'),
+      minusConfirmCancel: document.getElementById('minusConfirmCancel'),
+      minusConfirmOk: document.getElementById('minusConfirmOk'),
       renameModal: document.getElementById('renameModal'),
       modalTitle: document.getElementById('modalTitle'),
       modalCancel: document.getElementById('modalCancel'),
@@ -2243,6 +2320,7 @@
 
     const clearRemTimers = [null, null, null];
     let activeRemStoreSlot = -1;
+    let pendingMinus = null;
 
     const TRASH_TTL_MS = 24 * 60 * 60 * 1000;
     const TRASH_MAX_ITEMS = 200;
@@ -2620,7 +2698,7 @@
           <div class="rem-card ${t.cls}" data-rem-slot="${idx}" data-rem-field="${t.field}" role="button" tabindex="0">
             <span class="rem-label">${t.label}</span>
             <span class="rem-count">${slot[t.field]}</span>
-            <button class="rem-minus" type="button" data-rem-minus="1" data-rem-slot="${idx}" data-rem-field="${t.field}" aria-label="${idx + 1}번 ${t.label} 남은 수량 1 빼기">-</button>
+            <button class="rem-minus" type="button" data-rem-minus="1" data-hold-minus data-minus-key="rem" data-minus-name="${idx + 1}번 ${t.label}" data-rem-slot="${idx}" data-rem-field="${t.field}" aria-label="${idx + 1}번 ${t.label} 미출고 수량 1 빼기 (길게 누르기)">-</button>
           </div>
         `).join('');
         return `
@@ -2867,20 +2945,186 @@
     el.tapA.addEventListener('click', () => addCount('A'));
     el.tapB.addEventListener('click', () => addCount('B'));
     el.tapW.addEventListener('click', () => addCount('W'));
-    el.minusA.addEventListener('click', () => subCount('A'));
-    el.minusB.addEventListener('click', () => subCount('B'));
-    el.minusW.addEventListener('click', () => subCount('W'));
 
     el.tapImport.addEventListener('click', () => addCount('IMPORT'));
-    el.minusImport.addEventListener('click', () => subCount('IMPORT'));
     el.tapStack3.addEventListener('click', () => addCount('STACK3'));
-    el.minusStack3.addEventListener('click', () => subCount('STACK3'));
     el.tapStack1.addEventListener('click', () => addCount('STACK1'));
-    el.minusStack1.addEventListener('click', () => subCount('STACK1'));
     el.tapEquip.addEventListener('click', () => addCount('EQUIP'));
-    el.minusEquip.addEventListener('click', () => subCount('EQUIP'));
     el.tapTwoTag.addEventListener('click', () => addCount('TWOTAG'));
-    el.minusTwoTag.addEventListener('click', () => subCount('TWOTAG'));
+
+    // ===== Long-press guarded minus buttons =====
+    // A quick tap on any '-' button never subtracts: it only shows a gentle hint.
+    // Pressing and holding (~550ms) opens the in-page confirmation modal; only
+    // tapping [빼기] there subtracts 1. Works for main counters and 미출고 팔레트.
+    const MINUS_HOLD_MS = 550;
+    let holdGesture = null;
+    let suppressNextClickUntil = 0;
+    let nudgeTimer = null;
+
+    function getMinusInfo(btn) {
+      const key = btn.getAttribute('data-minus-key');
+      if (!key) return null;
+      const name = btn.getAttribute('data-minus-name') || '';
+      if (key === 'rem') {
+        const idx = parseInt(btn.getAttribute('data-rem-slot'), 10);
+        const field = btn.getAttribute('data-rem-field');
+        const slot = state.remSlots[idx];
+        return { key, idx, field, current: slot ? (Number(slot[field]) || 0) : 0, name };
+      }
+      const currentMap = {
+        A: state.countA,
+        B: state.countB,
+        W: state.countW,
+        IMPORT: state.importCount,
+        STACK3: state.stack3Count,
+        STACK1: state.stack1Count,
+        EQUIP: state.equipCount,
+        TWOTAG: state.twoTagCount
+      };
+      return { key, current: currentMap[key] || 0, name };
+    }
+
+    function requestMinusConfirm(btn) {
+      const info = getMinusInfo(btn);
+      if (!info) return;
+      if (info.current <= 0) {
+        showToast('이미 0이에요');
+        return;
+      }
+      pendingMinus = info;
+      el.minusConfirmDesc.innerHTML = `${escapeHtml(info.name)} · <strong>${info.current} → ${info.current - 1}</strong>`;
+      el.minusConfirmModal.classList.add('open');
+      setTimeout(() => {
+        if (el.minusConfirmModal.classList.contains('open')) {
+          try { el.minusConfirmCancel.focus({ preventScroll: true }); } catch { el.minusConfirmCancel.focus(); }
+        }
+      }, 30);
+    }
+
+    function resolveMinusConfirm(ok) {
+      if (!pendingMinus) return;
+      const info = pendingMinus;
+      pendingMinus = null;
+      el.minusConfirmModal.classList.remove('open');
+      if (!ok) return;
+      if (info.key === 'rem') {
+        changeRemSlot(info.idx, info.field, -1);
+      } else {
+        subCount(info.key);
+      }
+    }
+
+    function cancelHoldGesture() {
+      if (!holdGesture) return;
+      clearTimeout(holdGesture.timer);
+      holdGesture.btn.classList.remove('holding');
+      holdGesture = null;
+    }
+
+    function showMinusHint(btn) {
+      const info = getMinusInfo(btn);
+      if (!info) return;
+      if (info.current <= 0) {
+        showToast('이미 0이에요');
+        return;
+      }
+      showToast('길게 누르면 뺄 수 있어요');
+      btn.classList.remove('nudge');
+      void btn.offsetWidth;
+      btn.classList.add('nudge');
+      clearTimeout(nudgeTimer);
+      nudgeTimer = setTimeout(() => {
+        document.querySelectorAll('[data-hold-minus].nudge').forEach(b => b.classList.remove('nudge'));
+      }, 260);
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      // Any new touch/mouse gesture cancels a pending trailing-click suppression.
+      suppressNextClickUntil = 0;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const btn = e.target && e.target.closest ? e.target.closest('[data-hold-minus]') : null;
+      if (!btn || btn.disabled) return;
+      cancelHoldGesture();
+      btn.classList.remove('nudge');
+      btn.classList.add('holding');
+      const gesture = {
+        btn,
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        fired: false,
+        timer: null
+      };
+      gesture.timer = setTimeout(() => {
+        if (holdGesture !== gesture) return;
+        gesture.fired = true;
+        gesture.btn.classList.remove('holding');
+        if (navigator.vibrate) {
+          try { navigator.vibrate(30); } catch {}
+        }
+        requestMinusConfirm(btn);
+      }, MINUS_HOLD_MS);
+      holdGesture = gesture;
+    }, { passive: true });
+
+    document.addEventListener('pointermove', (e) => {
+      if (!holdGesture || e.pointerId !== holdGesture.pointerId) return;
+      if (Math.hypot(e.clientX - holdGesture.x, e.clientY - holdGesture.y) > 10) {
+        cancelHoldGesture();
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerup', (e) => {
+      if (!holdGesture || e.pointerId !== holdGesture.pointerId) return;
+      const fired = holdGesture.fired;
+      cancelHoldGesture();
+      if (fired) suppressNextClickUntil = Date.now() + 500;
+    }, { passive: true });
+
+    document.addEventListener('pointercancel', (e) => {
+      if (holdGesture && e.pointerId === holdGesture.pointerId) cancelHoldGesture();
+    });
+
+    window.addEventListener('scroll', cancelHoldGesture, true);
+    window.addEventListener('blur', cancelHoldGesture);
+
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.closest && e.target.closest('[data-hold-minus]')) e.preventDefault();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (suppressNextClickUntil) {
+        const suppress = Date.now() < suppressNextClickUntil;
+        suppressNextClickUntil = 0;
+        if (suppress) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
+      const btn = e.target && e.target.closest ? e.target.closest('[data-hold-minus]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (btn.disabled) return;
+      if (e.detail === 0) {
+        // Keyboard activation (Enter/Space): open the safe confirmation directly.
+        requestMinusConfirm(btn);
+        return;
+      }
+      showMinusHint(btn);
+    }, true);
+
+    el.minusConfirmCancel.addEventListener('click', () => resolveMinusConfirm(false));
+    el.minusConfirmOk.addEventListener('click', () => resolveMinusConfirm(true));
+    el.minusConfirmModal.addEventListener('click', (e) => {
+      if (e.target === el.minusConfirmModal) resolveMinusConfirm(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && el.minusConfirmModal.classList.contains('open')) {
+        resolveMinusConfirm(false);
+      }
+    });
 
     el.etcMemoInput.addEventListener('input', (e) => {
       state.etcMemo = e.target.value;
@@ -3039,7 +3283,7 @@
         const slotTotal = slot.aj + slot.kpp + slot.wood + slot.etc;
         if (slotTotal > 0 || slot.store) {
           const storePart = slot.store ? ` · ${slot.store}` : '';
-          lines.push(`[남은 팔레트 #${idx + 1}${storePart}] AJ ${slot.aj} / KPP ${slot.kpp} / 목재 ${slot.wood} / 기타 ${slot.etc} (총 ${slotTotal}장)`);
+          lines.push(`[미출고 팔레트 #${idx + 1}${storePart}] AJ ${slot.aj} / KPP ${slot.kpp} / 목재 ${slot.wood} / 기타 ${slot.etc} (총 ${slotTotal}장)`);
         }
       });
       return [header, ...lines].join('\n');
@@ -3061,7 +3305,7 @@
     function openRemStoreModal(slotIdx) {
       activeRemStoreSlot = slotIdx;
       const currentStore = (state.remSlots[slotIdx] && state.remSlots[slotIdx].store) || '';
-      el.remStoreModalTitle.textContent = `남은 팔레트 #${slotIdx + 1} 점포 선택`;
+      el.remStoreModalTitle.textContent = `미출고 팔레트 #${slotIdx + 1} 점포 선택`;
       el.remStoreGrid.innerHTML = STORES.map(s => {
         const sel = s === currentStore ? ' selected' : '';
         return `<button class="store-opt-btn${sel}" type="button" data-rem-store-val="${escapeHtml(s)}">${escapeHtml(s)}</button>`;
@@ -3131,17 +3375,8 @@
         localStorage.setItem(rk.kpp, '0');
         localStorage.setItem(rk.wood, '0');
         localStorage.setItem(rk.etc, '0');
-        showToast(`남은 팔레트 #${idx + 1}을 초기화했어요`);
+        showToast(`미출고 팔레트 #${idx + 1}을 초기화했어요`);
         render();
-        return;
-      }
-
-      const minusBtn = e.target.closest('[data-rem-minus]');
-      if (minusBtn) {
-        e.stopPropagation();
-        const idx = parseInt(minusBtn.getAttribute('data-rem-slot'), 10);
-        const field = minusBtn.getAttribute('data-rem-field');
-        changeRemSlot(idx, field, -1);
         return;
       }
 
