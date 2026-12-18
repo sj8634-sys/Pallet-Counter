@@ -75,8 +75,8 @@
     const desc = () => D().getElementById('minusConfirmDesc').textContent.trim();
     const toast = () => D().getElementById('toast').textContent.trim();
     const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
-    const pe = (el, type, id, x, y) => el.dispatchEvent(new W().PointerEvent(type, {bubbles:true, cancelable:true, pointerId:id, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons: (type==='pointerup'||type==='pointercancel') ? 0 : 1}));
-    const clickEv = el => el.dispatchEvent(new W().MouseEvent('click', {bubbles:true, cancelable:true, detail:1}));
+    const pe = (el, type, id, x, y) => el.dispatchEvent(new (W().PointerEvent)(type, {bubbles:true, cancelable:true, pointerId:id, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons: (type==='pointerup'||type==='pointercancel') ? 0 : 1}));
+    const clickEv = el => el.dispatchEvent(new (W().MouseEvent)('click', {bubbles:true, cancelable:true, detail:1}));
     const shortTap = async (el, hold=40) => { const [x,y]=center(el); pe(el,'pointerdown',11,x,y); await sleep(hold); pe(el,'pointerup',11,x,y); clickEv(el); await sleep(30); };
     const longPress = async (el, hold=650, trailingClick=true) => { const [x,y]=center(el); pe(el,'pointerdown',12,x,y); await sleep(hold); pe(el,'pointerup',12,x,y); if (trailingClick) clickEv(el); await sleep(40); };
     const remCard = (slot, field) => D().querySelector('#remSlotsWrap .rem-card[data-rem-slot="'+slot+'"][data-rem-field="'+field+'"]');
@@ -156,7 +156,7 @@
 
     // --- 6. Long press main 장비 (1) → escape closes, keeps 1 ---
     await longPress(D().getElementById('tapEquip'));
-    D().dispatchEvent(new W().KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(40);
+    D().dispatchEvent(new (W().KeyboardEvent)('keydown', {key:'Escape', bubbles:true})); await sleep(40);
     chk('LP modal Escape cancels (장비 stays 1)', !modalOpen() && txt('countEquip') === '1', txt('countEquip'));
 
     // --- 7. Rem cards ---
@@ -177,7 +177,7 @@
     D().getElementById('minusConfirmCancel').click(); await sleep(40);
     chk('LP rem cancel keeps 1 & closes modal', !modalOpen() && remVal(0,'aj') === '1', remVal(0,'aj'));
     await longPress(remCard(0,'aj'));
-    D().getElementById('minusConfirmModal').dispatchEvent(new W().MouseEvent('click', {bubbles:true, cancelable:true})); await sleep(40);
+    D().getElementById('minusConfirmModal').dispatchEvent(new (W().MouseEvent)('click', {bubbles:true, cancelable:true})); await sleep(40);
     chk('LP rem backdrop tap cancels, keeps 1', !modalOpen() && remVal(0,'aj') === '1', remVal(0,'aj'));
 
     // --- 8. Move >10px cancels hold ---
@@ -272,7 +272,7 @@
 
     // memo
     const memo = D().getElementById('etcMemoInput');
-    memo.value = '테스트 메모'; memo.dispatchEvent(new W().Event('input', {bubbles:true})); await sleep(30);
+    memo.value = '테스트 메모'; memo.dispatchEvent(new (W().Event)('input', {bubbles:true})); await sleep(30);
     chk('메모 saves to localStorage', localStorage.getItem('etc_memo') === '테스트 메모', localStorage.getItem('etc_memo'));
 
     // container settings
