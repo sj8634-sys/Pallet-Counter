@@ -2,9 +2,303 @@
 <html lang="ko"><head><meta charset="utf-8"><title>verify temp 390x844</title>
 <style>
   html,body{margin:0;padding:0;background:#1f2937;}
-  body{padding:12px 0 0 0;display:flex;justify-content:center;}
-  iframe{width:390px;height:844px;border:0;display:block;background:#fff;}
+  body{padding:12px 0 0 0;display:flex;justify-content:center;flex-direction:column;align-items:center;}
+  iframe{width:390px;height:844px;border:0;display:block;background:#fff;flex:none;}
+  #out{display:none;}
 </style></head>
 <body>
-<iframe id="phone" src="./index.html?v=verify-3555412"></iframe>
+<iframe id="phone"></iframe>
+<pre id="out"></pre>
+<script>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const shot = params.get('shot');
+  const f = document.getElementById('phone');
+  const out = document.getElementById('out');
+  const results = [];
+  const errs = [];
+  const KEYS_TO_SEED = null;
+  const SEED = {
+    pallet_a_count: '3', pallet_b_count: '2', pallet_w_count: '1', import_count: '1',
+    stack3_count: '1', stack1_count: '0', equip_count: '1', two_tag_count: '0',
+    rem_aj_count: '2', rem_kpp_count: '1', rem_wood_count: '0', rem_etc_count: '0',
+    rem_2_aj_count: '1', rem_2_kpp_count: '0', rem_2_wood_count: '0', rem_2_etc_count: '0',
+    rem_3_aj_count: '0', rem_3_kpp_count: '0', rem_3_wood_count: '0', rem_3_etc_count: '0',
+    action_stack: JSON.stringify(['A','A','A','B','B','W','IMPORT','STACK3','EQUIP'])
+  };
+  function clearAll(){ localStorage.clear(); }
+  function seed(){
+    Object.keys(SEED).forEach(k => localStorage.setItem(k, SEED[k]));
+    localStorage.setItem('rem_1_store', '');
+    localStorage.setItem('current_store_name', '');
+    localStorage.setItem('current_truck_order', '');
+    localStorage.setItem('current_container_type', '');
+    localStorage.setItem('current_container_name', '');
+  }
+
+  if (shot) {
+    clearAll(); seed();
+    f.addEventListener('load', function onload(){
+      f.removeEventListener('load', onload);
+      const w = f.contentWindow, d = f.contentDocument;
+      if (shot === 'rem') {
+        setTimeout(() => {
+          const h = [...d.querySelectorAll('.history-card .history-title')].find(e => e.textContent.trim() === '미출고 팔레트');
+          h.closest('.history-card').scrollIntoView({block:'start'});
+          w.scrollBy(0, -8);
+        }, 300);
+      } else if (shot === 'modal') {
+        setTimeout(() => {
+          const el = d.getElementById('tapA');
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width/2, y = r.top + r.height/2;
+          el.dispatchEvent(new w.PointerEvent('pointerdown', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:1}));
+          setTimeout(() => {
+            el.dispatchEvent(new w.PointerEvent('pointerup', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:0}));
+          }, 70);
+        }, 300);
+      }
+      document.title = 'SHOT ' + shot;
+    });
+    f.src = './index.html?v=verify-3555412';
+    return;
+  }
+
+  // ===== Test mode =====
+  (async function run(){
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const W = () => f.contentWindow;
+    const D = () => f.contentDocument;
+    const chk = (name, cond, detail) => results.push([name, !!cond, detail === undefined ? '' : String(detail)]);
+    const txt = id => D().getElementById(id).textContent.trim();
+    const modalOpen = () => D().getElementById('minusConfirmModal').classList.contains('open');
+    const desc = () => D().getElementById('minusConfirmDesc').textContent.trim();
+    const toast = () => D().getElementById('toast').textContent.trim();
+    const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
+    const pe = (el, type, id, x, y) => el.dispatchEvent(new W().PointerEvent(type, {bubbles:true, cancelable:true, pointerId:id, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons: (type==='pointerup'||type==='pointercancel') ? 0 : 1}));
+    const clickEv = el => el.dispatchEvent(new W().MouseEvent('click', {bubbles:true, cancelable:true, detail:1}));
+    const shortTap = async (el, hold=40) => { const [x,y]=center(el); pe(el,'pointerdown',11,x,y); await sleep(hold); pe(el,'pointerup',11,x,y); clickEv(el); await sleep(30); };
+    const longPress = async (el, hold=650, trailingClick=true) => { const [x,y]=center(el); pe(el,'pointerdown',12,x,y); await sleep(hold); pe(el,'pointerup',12,x,y); if (trailingClick) clickEv(el); await sleep(40); };
+    const remCard = (slot, field) => D().querySelector('#remSlotsWrap .rem-card[data-rem-slot="'+slot+'"][data-rem-field="'+field+'"]');
+    const remVal = (slot, field) => remCard(slot, field).querySelector('.rem-count').textContent.trim();
+
+    clearAll();
+    await new Promise((resolve, reject) => {
+      f.addEventListener('load', resolve, {once:true});
+      setTimeout(() => reject(new Error('iframe load timeout')), 8000);
+      f.src = './index.html?v=verify-3555412';
+    });
+    await sleep(200);
+    let w = W();
+    w.addEventListener('error', e => errs.push('error: ' + e.message));
+    w.addEventListener('unhandledrejection', e => errs.push('rejection: ' + e.reason));
+
+    // --- 0. DOM checks: no minus buttons, cards fill, no overflow, 390x844 ---
+    chk('iframe viewport 390x844', w.innerWidth === 390 && w.innerHeight === 844, w.innerWidth + 'x' + w.innerHeight);
+    const d0 = D();
+    const selMinus = '.minus-btn,.half-card-minus,.stack-half-minus,.rem-minus,#minusA,#minusB,#minusW,#minusImport,#minusStack3,#minusStack1,#minusEquip,#minusTwoTag,[data-rem-minus]';
+    const leftover = d0.querySelectorAll(selMinus).length;
+    const leafMinus = [...d0.querySelectorAll('.app button, .app [role=button], .app div, .app span')].filter(el => el.children.length === 0 && ['-1','-','−','−1'].includes((el.textContent||'').trim())).length;
+    chk('0 minus buttons anywhere', leftover === 0 && leafMinus === 0, leftover + '/' + leafMinus);
+    chk('no "1개 뺄까요?" visible text before modal opens', !d0.querySelector('#minusConfirmModal.open'));
+    chk('long-press targets: 8 main + 12 rem, none on 국내', d0.querySelectorAll('.counters-grid [data-hold-minus], .half-grid [data-hold-minus]').length === 8 && d0.querySelectorAll('#remSlotsWrap [data-hold-minus]').length === 12 && !d0.querySelector('.type-dom [data-hold-minus]'));
+    const fill = (() => {
+      const ids = ['tapA','tapB','tapW','tapImport','tapStack3','tapStack1','tapEquip','tapTwoTag'];
+      const sizes = {}; let ok = true;
+      for (const id of ids) {
+        const el = d0.getElementById(id); const r = el.getBoundingClientRect();
+        const p = el.closest('.pallet-card,.half-card').getBoundingClientRect();
+        const fillGap = Math.round(p.width - 4 - r.width);
+        sizes[id] = [Math.round(r.width), Math.round(r.height), fillGap];
+        if (r.width < 44 || r.height < 44 || Math.abs(fillGap) > 1) ok = false;
+      }
+      const card = d0.querySelector('.pallet-card.type-dom'); const cr = card.getBoundingClientRect(); const tr = card.querySelector('.pallet-tap-area').getBoundingClientRect();
+      const domGap = Math.round(cr.bottom - tr.bottom);
+      return {ok, sizes, domGap};
+    })();
+    chk('8 main cards >=44px and fill card width; 국내 fills to bottom', fill.ok && fill.domGap <= 3, JSON.stringify(fill));
+    const remInfo = [...d0.querySelectorAll('#remSlotsWrap .rem-card')].map(c => { const r = c.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), c.querySelectorAll('button,[data-hold-minus] ~ button').length]; });
+    chk('12 미출고 cards, >=44px, 0 buttons inside', remInfo.length === 12 && remInfo.every(x => x[0] >= 44 && x[1] >= 44 && x[2] === 0), JSON.stringify(remInfo.slice(0,2)));
+    const ov0 = d0.documentElement.scrollWidth <= w.innerWidth;
+    chk('no horizontal overflow at 390px (initial)', ov0, d0.documentElement.scrollWidth + ' <= ' + w.innerWidth);
+
+    // --- 1. Long press at 0 on main 목재 ---
+    await longPress(d0.getElementById('tapW'));
+    chk('LP at 0 (main 목재): modal not opened', !modalOpen());
+    chk('LP at 0 (main 목재): toast 이미 0이에요', toast().includes('이미 0이에요'), toast());
+    chk('LP at 0 (main 목재): stays 0, no +1 on release', txt('countW') === '0', txt('countW'));
+
+    // --- 2. Short taps on all 8 main counters ---
+    for (const id of ['tapA','tapB','tapW','tapImport','tapStack3','tapStack1','tapEquip','tapTwoTag']) await shortTap(D().getElementById(id));
+    const mainVals = {}; for (const cid of ['countA','countB','countW','countImport','countStack3','countStack1','countEquip','countTwoTag']) mainVals[cid] = txt(cid);
+    chk('short tap all 8 main cards +1', Object.values(mainVals).every(v => v === '1'), JSON.stringify(mainVals));
+    chk('short taps never open modal', !modalOpen());
+    chk('total 3 and 국내 auto 3', txt('currentTotal').startsWith('3') && txt('countDomestic') === '3', txt('currentTotal') + ' / ' + txt('countDomestic'));
+
+    // --- 3. Long press main AJ (1) → modal, cancel keeps 1 ---
+    await longPress(D().getElementById('tapA'));
+    chk('LP main AJ opens modal', modalOpen());
+    chk('LP main AJ desc = AJ · 1 → 0', desc() === 'AJ · 1 → 0', desc());
+    chk('LP main AJ: no +1 on release (stays 1)', txt('countA') === '1', txt('countA'));
+    D().getElementById('minusConfirmCancel').click(); await sleep(40);
+    chk('LP main AJ cancel closes modal, keeps 1', !modalOpen() && txt('countA') === '1', txt('countA'));
+
+    // --- 4. Long press main AJ → confirm 빼기 → 0 ---
+    await longPress(D().getElementById('tapA'));
+    D().getElementById('minusConfirmOk').click(); await sleep(40);
+    chk('LP main AJ 빼기 → countA 0', txt('countA') === '0' && !modalOpen(), txt('countA'));
+
+    // --- 5. Long press main 3단 (1) → desc + confirm → 0 ---
+    await longPress(D().getElementById('tapStack3'));
+    chk('LP main 3단 desc = 3단 · 1 → 0', desc() === '3단 · 1 → 0', desc());
+    D().getElementById('minusConfirmOk').click(); await sleep(40);
+    chk('LP main 3단 빼기 → 0', txt('countStack3') === '0', txt('countStack3'));
+
+    // --- 6. Long press main 장비 (1) → escape closes, keeps 1 ---
+    await longPress(D().getElementById('tapEquip'));
+    D().dispatchEvent(new W().KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(40);
+    chk('LP modal Escape cancels (장비 stays 1)', !modalOpen() && txt('countEquip') === '1', txt('countEquip'));
+
+    // --- 7. Rem cards ---
+    await longPress(remCard(0,'aj'));
+    chk('LP rem #1 AJ at 0: no modal + toast + stays 0', !modalOpen() && toast().includes('이미 0이에요') && remVal(0,'aj') === '0', remVal(0,'aj') + ' / ' + toast());
+
+    await shortTap(remCard(0,'aj')); await shortTap(remCard(0,'aj')); await shortTap(remCard(0,'kpp'));
+    chk('rem short taps +1 (#1 AJ 2, #1 KPP 1)', remVal(0,'aj') === '2' && remVal(0,'kpp') === '1', remVal(0,'aj') + '/' + remVal(0,'kpp'));
+
+    await longPress(remCard(0,'aj'));
+    chk('LP rem #1 AJ opens modal', modalOpen());
+    chk('LP rem #1 AJ desc = 1번 AJ · 2 → 1', desc() === '1번 AJ · 2 → 1', desc());
+    chk('LP rem #1 AJ no +1 on release (stays 2)', remVal(0,'aj') === '2', remVal(0,'aj'));
+    D().getElementById('minusConfirmOk').click(); await sleep(50);
+    chk('LP rem #1 AJ 빼기 → 1', remVal(0,'aj') === '1', remVal(0,'aj'));
+
+    await longPress(remCard(0,'aj'));
+    D().getElementById('minusConfirmCancel').click(); await sleep(40);
+    chk('LP rem cancel keeps 1 & closes modal', !modalOpen() && remVal(0,'aj') === '1', remVal(0,'aj'));
+    await longPress(remCard(0,'aj'));
+    D().getElementById('minusConfirmModal').dispatchEvent(new W().MouseEvent('click', {bubbles:true, cancelable:true})); await sleep(40);
+    chk('LP rem backdrop tap cancels, keeps 1', !modalOpen() && remVal(0,'aj') === '1', remVal(0,'aj'));
+
+    // --- 8. Move >10px cancels hold ---
+    {
+      const el = remCard(0,'wood');
+      const [mx,my] = center(el);
+      pe(el,'pointerdown',13,mx,my); await sleep(200); pe(el,'pointermove',13,mx+30,my); await sleep(500); pe(el,'pointerup',13,mx+30,my); await sleep(40);
+      chk('finger moves >10px cancels hold (no modal, no +1)', !modalOpen() && remVal(0,'wood') === '0', remVal(0,'wood'));
+    }
+    // --- 9. Release at 300ms (before 550) → normal +1 ---
+    await shortTap(remCard(0,'wood'), 300);
+    chk('release at 300ms → normal +1, no modal', !modalOpen() && remVal(0,'wood') === '1', remVal(0,'wood'));
+
+    // --- 10. localStorage saved & persists across reload ---
+    const stored = {
+      countA: localStorage.getItem('pallet_a_count'), countB: localStorage.getItem('pallet_b_count'), countW: localStorage.getItem('pallet_w_count'),
+      importCount: localStorage.getItem('import_count'), stack3: localStorage.getItem('stack3_count'), equip: localStorage.getItem('equip_count'),
+      rem1aj: localStorage.getItem('rem_aj_count'), rem1kpp: localStorage.getItem('rem_kpp_count'), rem1wood: localStorage.getItem('rem_wood_count')
+    };
+    chk('localStorage saved after taps/subtracts', stored.countA === '0' && stored.countB === '1' && stored.countW === '1' && stored.importCount === '1' && stored.rem1aj === '1' && stored.rem1kpp === '1' && stored.rem1wood === '1', JSON.stringify(stored));
+    await new Promise((resolve, reject) => {
+      f.addEventListener('load', resolve, {once:true});
+      setTimeout(() => reject(new Error('reload timeout')), 8000);
+      f.src = './index.html?v=verify-3555412-reload';
+    });
+    await sleep(200);
+    w = W();
+    w.addEventListener('error', e => errs.push('error: ' + e.message));
+    w.addEventListener('unhandledrejection', e => errs.push('rejection: ' + e.reason));
+    chk('main & rem counts persist after reload', txt('countA') === '0' && txt('countB') === '1' && txt('countW') === '1' && txt('countImport') === '1' && txt('countStack3') === '0' && remVal(0,'aj') === '1' && remVal(0,'kpp') === '1' && remVal(0,'wood') === '1',
+        [txt('countA'), txt('countB'), txt('countW'), txt('countImport'), txt('countStack3'), remVal(0,'aj'), remVal(0,'kpp'), remVal(0,'wood')].join(','));
+
+    // --- 11. 방금 취소 ---
+    d0 = null;
+    const twoBefore = txt('countTwoTag');
+    D().getElementById('undoBtn').click(); await sleep(50);
+    chk('방금 취소 undoes last main +1 (2Tag 1→0)', twoBefore === '1' && txt('countTwoTag') === '0' && toast().includes('취소'), txt('countTwoTag') + ' / ' + toast());
+
+    // --- 12. 임시저장 / 상차 완료 / 요약 / 휴지통 / 전체 비우기 ---
+    await shortTap(D().getElementById('tapA')); // countA 1
+    D().getElementById('draftBtn').click(); await sleep(60);
+    const drafts1 = JSON.parse(localStorage.getItem('drafts_log') || '[]');
+    chk('임시저장 saves draft (value 1) and resets current', drafts1.length === 1 && drafts1[0].countA === 1 && txt('countA') === '0', drafts1.length + '/' + txt('countA'));
+    await shortTap(D().getElementById('tapA')); // countA 1
+    const finBtn = D().getElementById('finishBtn');
+    finBtn.click(); await sleep(40);
+    chk('상차 완료 first tap asks confirm', finBtn.textContent.includes('한 번 더'), finBtn.textContent.trim());
+    finBtn.click(); await sleep(60);
+    const hist1 = JSON.parse(localStorage.getItem('history_log') || '[]');
+    chk('상차 완료 second tap saves history record', hist1.length === 1 && txt('countA') === '0', hist1.length);
+
+    D().getElementById('copyBtn').click(); await sleep(40);
+    const summary = D().getElementById('exportBox').textContent;
+    chk('요약 보기 includes summary header + 미출고 팔레트 #1', summary.includes('[팔레트 상차 기록]') && summary.includes('미출고 팔레트 #1'), summary.slice(0, 80));
+    D().getElementById('copyBtn').click(); await sleep(40);
+
+    // delete draft (2 taps) → trash → restore
+    let delBtn = D().querySelector('#draftsList .btn-item-del');
+    delBtn.click(); await sleep(40);
+    chk('draft delete first tap asks 확인?', delBtn.textContent.trim() === '확인?', delBtn.textContent.trim());
+    delBtn.click(); await sleep(60);
+    let trash = JSON.parse(localStorage.getItem('trash_log') || '[]');
+    chk('draft delete moves to 24h trash', JSON.parse(localStorage.getItem('drafts_log') || '[]').length === 0 && trash.length === 1 && trash[0].type === 'draft', trash.length);
+    D().getElementById('trashToggle').click(); await sleep(60);
+    const restoreBtn = D().querySelector('#trashPanel .trash-restore-btn');
+    chk('휴지통 panel opens with restore button', !!restoreBtn);
+    if (restoreBtn) { restoreBtn.click(); await sleep(60); }
+    chk('휴지통 복구 brings draft back', JSON.parse(localStorage.getItem('drafts_log') || '[]').length === 1);
+
+    // clear log (2 taps) → trash
+    const clearBtn = D().getElementById('clearLogBtn');
+    clearBtn.click(); await sleep(40);
+    clearBtn.click(); await sleep(60);
+    trash = JSON.parse(localStorage.getItem('trash_log') || '[]');
+    chk('전체 비우기 clears history into trash', JSON.parse(localStorage.getItem('history_log') || '[]').length === 0 && trash.some(t => t.type === 'history'), trash.length);
+
+    // store picker
+    D().querySelector('.rem-store-btn').click(); await sleep(60);
+    const storeOpts = D().querySelectorAll('#remStoreGrid .store-opt-btn');
+    chk('점포 선택 modal opens with 20 stores', D().getElementById('remStoreModal').classList.contains('open') && storeOpts.length === 20, storeOpts.length);
+    storeOpts[0].click(); await sleep(60);
+    chk('점포 선택 saves store (울산)', D().querySelector('.rem-store-btn').textContent.includes('울산') && localStorage.getItem('rem_1_store') === '울산', D().querySelector('.rem-store-btn').textContent.trim());
+
+    // rem 초기화 (2 taps)
+    const slot1Clear = D().querySelector('.rem-slot .rem-slot-clear');
+    slot1Clear.click(); await sleep(40);
+    chk('미출고 초기화 first tap asks confirm', slot1Clear.textContent.startsWith('초기화?'), slot1Clear.textContent.trim());
+    slot1Clear.click(); await sleep(60);
+    chk('미출고 초기화 resets slot #1 (and store) to 0',
+        ['rem_aj_count','rem_kpp_count','rem_wood_count','rem_etc_count','rem_1_store'].every(k => localStorage.getItem(k) === '0' || localStorage.getItem(k) === '') && remVal(0,'aj') === '0',
+        JSON.stringify(['rem_aj_count','rem_kpp_count','rem_wood_count','rem_etc_count','rem_1_store'].map(k => localStorage.getItem(k))));
+
+    // memo
+    const memo = D().getElementById('etcMemoInput');
+    memo.value = '테스트 메모'; memo.dispatchEvent(new W().Event('input', {bubbles:true})); await sleep(30);
+    chk('메모 saves to localStorage', localStorage.getItem('etc_memo') === '테스트 메모', localStorage.getItem('etc_memo'));
+
+    // container settings
+    D().getElementById('containerNameBtn').click(); await sleep(50);
+    const cSettingsOpen = D().getElementById('renameModal').classList.contains('open');
+    const sOpts = D().querySelectorAll('#storeGrid .store-opt-btn');
+    if (sOpts[1]) sOpts[1].click(); await sleep(30);
+    D().getElementById('modalSave').click(); await sleep(50);
+    chk('컨테이너 설정 modal opens (20 stores) & saves store', cSettingsOpen && sOpts.length === 20 && localStorage.getItem('current_store_name') === '광명', localStorage.getItem('current_store_name'));
+
+    // final checks after all renders
+    const dF = D();
+    const leftover2 = dF.querySelectorAll(selMinus).length;
+    const leafMinus2 = [...dF.querySelectorAll('.app button, .app [role=button], .app div, .app span')].filter(el => el.children.length === 0 && ['-1','-','−','−1'].includes((el.textContent||'').trim())).length;
+    chk('still 0 minus buttons after every render', leftover2 === 0 && leafMinus2 === 0, leftover2 + '/' + leafMinus2);
+    const ovF = dF.documentElement.scrollWidth <= w.innerWidth;
+    chk('no horizontal overflow at 390px (final)', ovF, dF.documentElement.scrollWidth + ' <= ' + w.innerWidth);
+    chk('0 iframe JS errors', errs.length === 0, errs.join(' | '));
+
+    const pass = results.filter(r => r[1]).length;
+    out.textContent = 'SUMMARY ' + pass + '/' + results.length + '\n' + results.map(r => (r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[2] ? ' :: ' + r[2] : '')).join('\n');
+    document.title = 'RESULT ' + pass + '/' + results.length;
+  })().catch(e => {
+    out.textContent = 'HARNESS ERROR: ' + (e && e.stack || e);
+    document.title = 'HARNESS ERROR';
+  });
+})();
+</script>
 </body></html>
