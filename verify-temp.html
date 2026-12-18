@@ -133,7 +133,7 @@
     const mainVals = {}; for (const cid of ['countA','countB','countW','countImport','countStack3','countStack1','countEquip','countTwoTag']) mainVals[cid] = txt(cid);
     chk('short tap all 8 main cards +1', Object.values(mainVals).every(v => v === '1'), JSON.stringify(mainVals));
     chk('short taps never open modal', !modalOpen());
-    chk('total 3 and 국내 auto 3', txt('currentTotal').startsWith('3') && txt('countDomestic') === '3', txt('currentTotal') + ' / ' + txt('countDomestic'));
+    chk('total 3 and 국내 auto 2 (3-수입1-장비1+2Tag1)', txt('currentTotal').startsWith('3') && txt('countDomestic') === '2', txt('currentTotal') + ' / ' + txt('countDomestic'));
 
     // --- 3. Long press main AJ (1) → modal, cancel keeps 1 ---
     await longPress(D().getElementById('tapA'));
