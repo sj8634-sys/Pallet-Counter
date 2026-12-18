@@ -1395,6 +1395,183 @@
       cursor: pointer;
     }
 
+    /* Trash (휴지통) */
+    .trash-toggle {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .trash-toggle:active {
+      transform: scale(0.99);
+    }
+
+    .trash-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .trash-toggle-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .trash-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trash-toggle-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .trash-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trash-panel.open {
+      display: flex;
+    }
+
+    .trash-item {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .trash-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .trash-type-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .trash-type-badge.draft {
+      background: var(--b-bg);
+      border: 1px solid var(--b-border);
+      color: var(--b-color);
+    }
+
+    .trash-type-badge.done {
+      background: var(--a-bg);
+      border: 1px solid var(--a-border);
+      color: var(--a-color);
+    }
+
+    .trash-item-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .trash-item-detail {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .trash-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .trash-item-meta .trash-remain {
+      color: var(--danger);
+    }
+
+    .trash-item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .trash-restore-btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+      background: rgba(5, 150, 105, 0.12);
+      border: 1.5px solid rgba(5, 150, 105, 0.4);
+      color: var(--success);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .trash-restore-btn:active {
+      transform: scale(0.98);
+    }
+
+    .trash-del-btn {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 12px;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .trash-del-btn.confirming {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
     /* Inline Rename Modal */
     .modal-backdrop {
       position: fixed;
@@ -1778,6 +1955,16 @@
           <button class="btn-clear-log" id="clearLogBtn" type="button">전체 비우기</button>
         </div>
       </div>
+      <button class="trash-toggle" id="trashToggle" type="button" aria-expanded="false" aria-controls="trashPanel">
+        <span class="trash-toggle-left">
+          <span class="trash-toggle-icon" aria-hidden="true">🗑</span>
+          <span>휴지통</span>
+          <span class="trash-badge" id="trashBadge" style="display:none;">0</span>
+          <span class="trash-toggle-hint" id="trashHint">24시간 보관</span>
+        </span>
+        <span class="trash-toggle-hint" id="trashChevron">열기 ▾</span>
+      </button>
+      <div class="trash-panel" id="trashPanel"></div>
       <div class="history-list" id="historyList">
         <div class="history-empty">아직 완료된 컨테이너가 없어요.</div>
       </div>
@@ -1910,7 +2097,8 @@
       containerType: 'current_container_type',
       actionStack: 'action_stack',
       drafts: 'drafts_log',
-      history: 'history_log'
+      history: 'history_log',
+      trash: 'trash_log'
     };
 
     const REM_KEYS = [
@@ -1959,6 +2147,14 @@
       history: (() => {
         try {
           const parsed = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })(),
+      trash: (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(KEYS.trash) || '[]');
           return Array.isArray(parsed) ? parsed : [];
         } catch {
           return [];
@@ -2028,6 +2224,10 @@
       historyCount: document.getElementById('historyCount'),
       historyList: document.getElementById('historyList'),
       clearLogBtn: document.getElementById('clearLogBtn'),
+      trashToggle: document.getElementById('trashToggle'),
+      trashBadge: document.getElementById('trashBadge'),
+      trashPanel: document.getElementById('trashPanel'),
+      trashChevron: document.getElementById('trashChevron'),
       remSlotsWrap: document.getElementById('remSlotsWrap'),
       remStoreModal: document.getElementById('remStoreModal'),
       remStoreModalTitle: document.getElementById('remStoreModalTitle'),
@@ -2043,6 +2243,174 @@
 
     const clearRemTimers = [null, null, null];
     let activeRemStoreSlot = -1;
+
+    const TRASH_TTL_MS = 24 * 60 * 60 * 1000;
+    const TRASH_MAX_ITEMS = 200;
+    let trashOpen = false;
+
+    function saveTrash() {
+      localStorage.setItem(KEYS.trash, JSON.stringify(state.trash));
+    }
+
+    function purgeTrash() {
+      const now = Date.now();
+      const before = state.trash.length;
+      state.trash = state.trash.filter(entry => {
+        const ts = entry && Number(entry.deletedAt);
+        return Number.isFinite(ts) && ts > 0 && (now - ts) < TRASH_TTL_MS;
+      });
+      if (state.trash.length !== before) saveTrash();
+      return before - state.trash.length;
+    }
+
+    function pushTrash(type, item) {
+      purgeTrash();
+      if (!item) return;
+      let copy = null;
+      try {
+        copy = JSON.parse(JSON.stringify(item));
+      } catch {
+        copy = Object.assign({}, item);
+      }
+      state.trash.push({
+        id: 't' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+        type: type === 'draft' ? 'draft' : 'history',
+        deletedAt: Date.now(),
+        item: copy
+      });
+      if (state.trash.length > TRASH_MAX_ITEMS) {
+        state.trash = state.trash.slice(state.trash.length - TRASH_MAX_ITEMS);
+      }
+      saveTrash();
+    }
+
+    function formatTrashDeletedAt(ts) {
+      const d = new Date(Number(ts) || 0);
+      if (!Number.isFinite(d.getTime())) return '-';
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function formatTrashRemain(ts) {
+      const left = TRASH_TTL_MS - (Date.now() - (Number(ts) || 0));
+      if (left <= 0) return '곧 자동 삭제';
+      const totalMin = Math.max(1, Math.ceil(left / 60000));
+      const hours = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hours <= 0) return `${mins}분 후 자동 삭제`;
+      return `${hours}시간 ${mins}분 후 자동 삭제`;
+    }
+
+    function trashItemDetail(item) {
+      const a = Number(item.countA) || 0;
+      const b = Number(item.countB) || 0;
+      const w = Number(item.countW) || 0;
+      const imp = Number(item.importCount) || 0;
+      const eq = (Number(item.equipCount) || 0) + (Number(item.cmlCount) || 0);
+      const t2 = Number(item.twoTagCount) || 0;
+      const total = a + b + w;
+      const dom = item.domesticCount !== undefined ? Number(item.domesticCount) : (Math.max(0, total - imp - eq) + t2);
+      const parts = [];
+      parts.push(`${escapeHtml(item.nameA || 'AJ')} ${a} · ${escapeHtml(item.nameB || 'KPP')} ${b} · ${escapeHtml(item.nameW || '목재')} ${w}`);
+      parts.push(`총 ${total}장 · 국내 ${dom} · 수입 ${imp}`);
+      if (eq > 0 || t2 > 0) parts.push(`장비&CML&대물 ${eq} · 2Tag ${t2}`);
+      if (item.etcMemo) parts.push(`메모: ${escapeHtml(item.etcMemo)}`);
+      return parts.join(' | ');
+    }
+
+    function renderTrash() {
+      const count = state.trash.length;
+      el.trashBadge.textContent = count;
+      el.trashBadge.style.display = count > 0 ? 'inline-flex' : 'none';
+      el.trashPanel.classList.toggle('open', trashOpen);
+      el.trashToggle.setAttribute('aria-expanded', trashOpen ? 'true' : 'false');
+      el.trashChevron.textContent = trashOpen ? '닫기 ▴' : '열기 ▾';
+      if (!trashOpen) {
+        el.trashPanel.innerHTML = '';
+        return;
+      }
+      if (count === 0) {
+        el.trashPanel.innerHTML = '<div class="history-empty">휴지통이 비어 있어요.<br>삭제한 항목은 24시간 동안 여기서 복구할 수 있어요.</div>';
+        return;
+      }
+      el.trashPanel.innerHTML = state.trash
+        .map(entry => entry)
+        .sort((x, y) => (Number(y.deletedAt) || 0) - (Number(x.deletedAt) || 0))
+        .map(entry => {
+          const item = entry.item || {};
+          const isDraft = entry.type === 'draft';
+          const typeLabel = isDraft ? '임시저장' : '상차완료';
+          const typeCls = isDraft ? 'draft' : 'done';
+          const name = item.containerName || '미지정 컨테이너';
+          const ctype = item.containerType ? ` (${escapeHtml(item.containerType)})` : '';
+          const recTime = item.time ? ` · ${escapeHtml(item.time)} 작업` : '';
+          return `
+          <div class="trash-item">
+            <div class="trash-item-top">
+              <span class="trash-type-badge ${typeCls}">${typeLabel}</span>
+              <span class="trash-item-name">${escapeHtml(name)}${ctype}</span>
+            </div>
+            <div class="trash-item-detail">${trashItemDetail(item)}</div>
+            <div class="trash-item-meta">
+              <span>삭제 ${formatTrashDeletedAt(entry.deletedAt)}${recTime}</span>
+              <span class="trash-remain">${formatTrashRemain(entry.deletedAt)}</span>
+            </div>
+            <div class="trash-item-actions">
+              <button class="trash-restore-btn" type="button" data-trash-restore="${escapeHtml(entry.id)}">복구</button>
+              <button class="trash-del-btn" type="button" data-trash-del="${escapeHtml(entry.id)}">영구 삭제</button>
+            </div>
+          </div>
+        `;
+        })
+        .join('');
+    }
+
+    function restoreTrashItem(id) {
+      purgeTrash();
+      const idx = state.trash.findIndex(entry => entry.id === id);
+      if (idx < 0) {
+        showToast('보관 기간이 끝나 복구할 수 없어요');
+        render();
+        return;
+      }
+      const entry = state.trash.splice(idx, 1)[0];
+      saveTrash();
+      if (entry.type === 'draft') {
+        state.drafts.unshift(entry.item);
+        localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
+        showToast('임시저장 항목을 복구했어요');
+      } else {
+        state.history.push(entry.item);
+        localStorage.setItem(KEYS.history, JSON.stringify(state.history));
+        showToast('상차완료 기록을 복구했어요');
+      }
+      render();
+    }
+
+    function deleteTrashForever(btn, id) {
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        btn.textContent = '확인?';
+        setTimeout(() => {
+          if (btn.isConnected) {
+            btn.classList.remove('confirming');
+            btn.textContent = '영구 삭제';
+          }
+        }, 2500);
+        return;
+      }
+      purgeTrash();
+      const idx = state.trash.findIndex(entry => entry.id === id);
+      if (idx >= 0) {
+        state.trash.splice(idx, 1);
+        saveTrash();
+      }
+      showToast('휴지통에서 완전히 삭제했어요');
+      render();
+    }
 
     function showToast(msg) {
       el.toast.textContent = msg;
@@ -2235,6 +2603,7 @@
       }
 
       renderRemainingSlots();
+      renderTrash();
     }
 
     function renderRemainingSlots() {
@@ -2469,9 +2838,10 @@
         }, 2500);
         return;
       }
-      state.drafts.splice(idx, 1);
+      const removedDraft = state.drafts.splice(idx, 1)[0];
       localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
-      showToast('임시저장을 삭제했어요');
+      pushTrash('draft', removedDraft);
+      showToast('삭제한 항목을 휴지통에 보관했어요');
       render();
     };
 
@@ -2487,9 +2857,10 @@
         }, 2500);
         return;
       }
-      state.history.splice(idx, 1);
+      const removedHistory = state.history.splice(idx, 1)[0];
       localStorage.setItem(KEYS.history, JSON.stringify(state.history));
-      showToast('선택한 기록을 삭제했어요');
+      pushTrash('history', removedHistory);
+      showToast('삭제한 기록을 휴지통에 보관했어요');
       render();
     };
 
@@ -2586,10 +2957,30 @@
       clearTimeout(clearConfirmTimer);
       el.clearLogBtn.classList.remove('confirming');
       el.clearLogBtn.textContent = '전체 비우기';
+      const clearedItems = state.history.slice();
       state.history = [];
       localStorage.setItem(KEYS.history, '[]');
-      showToast('완료 기록을 비웠어요');
+      clearedItems.forEach(item => pushTrash('history', item));
+      showToast(clearedItems.length > 0 ? `완료 기록 ${clearedItems.length}개를 휴지통으로 옮겼어요` : '완료 기록을 비웠어요');
       render();
+    });
+
+    el.trashToggle.addEventListener('click', () => {
+      trashOpen = !trashOpen;
+      if (trashOpen) purgeTrash();
+      renderTrash();
+    });
+
+    el.trashPanel.addEventListener('click', (e) => {
+      const restoreBtn = e.target.closest('[data-trash-restore]');
+      if (restoreBtn) {
+        restoreTrashItem(restoreBtn.getAttribute('data-trash-restore'));
+        return;
+      }
+      const delBtn = e.target.closest('[data-trash-del]');
+      if (delBtn) {
+        deleteTrashForever(delBtn, delBtn.getAttribute('data-trash-del'));
+      }
     });
 
     function buildSummaryText() {
@@ -2838,6 +3229,7 @@
       if (e.target === el.renameModal) el.renameModal.classList.remove('open');
     });
 
+    purgeTrash();
     render();
   </script>
 </body>
