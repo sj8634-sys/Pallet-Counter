@@ -211,7 +211,6 @@
         [txt('countA'), txt('countB'), txt('countW'), txt('countImport'), txt('countStack3'), remVal(0,'aj'), remVal(0,'kpp'), remVal(0,'wood')].join(','));
 
     // --- 11. 방금 취소 ---
-    d0 = null;
     const twoBefore = txt('countTwoTag');
     D().getElementById('undoBtn').click(); await sleep(50);
     chk('방금 취소 undoes last main +1 (2Tag 1→0)', twoBefore === '1' && txt('countTwoTag') === '0' && toast().includes('취소'), txt('countTwoTag') + ' / ' + toast());
