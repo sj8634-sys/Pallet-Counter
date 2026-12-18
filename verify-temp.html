@@ -48,14 +48,23 @@
           w.scrollBy(0, -8);
         }, 300);
       } else if (shot === 'modal') {
+        try { out.textContent = 'LOAD title=' + d.title + ' tapA=' + !!d.getElementById('tapA'); } catch(e) { out.textContent = 'load err ' + e; }
         setTimeout(() => {
-          const el = d.getElementById('tapA');
-          const r = el.getBoundingClientRect();
-          const x = r.left + r.width/2, y = r.top + r.height/2;
-          el.dispatchEvent(new w.PointerEvent('pointerdown', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:1}));
-          setTimeout(() => {
-            el.dispatchEvent(new w.PointerEvent('pointerup', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:0}));
-          }, 660);
+          try {
+            const el = d.getElementById('tapA');
+            out.textContent += ' | T300 tapA=' + !!el;
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width/2, y = r.top + r.height/2;
+            el.dispatchEvent(new w.PointerEvent('pointerdown', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:1}));
+            out.textContent += ' | DOWN';
+            setTimeout(() => {
+              try {
+                out.textContent += ' | OPEN=' + d.getElementById('minusConfirmModal').classList.contains('open');
+                el.dispatchEvent(new w.PointerEvent('pointerup', {bubbles:true, cancelable:true, pointerId: 21, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, button:0, buttons:0}));
+              } catch(e) { out.textContent += ' upErr ' + e; }
+            }, 660);
+          } catch(e) { out.textContent += ' t300Err ' + e; }
         }, 300);
       }
       document.title = 'SHOT ' + shot;
