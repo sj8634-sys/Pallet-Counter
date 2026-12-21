@@ -876,40 +876,51 @@
     /* Action Row */
     .actions-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
+      align-items: stretch;
     }
 
-    .btn-undo {
+    .btn-undo,
+    .btn-redo,
+    .btn-draft,
+    .btn-finish {
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.15;
+      min-height: 42px;
+      min-width: 0;
+      padding: 8px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .btn-undo,
+    .btn-redo {
       flex: 1;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      font-family: inherit;
-      font-size: 13.5px;
       font-weight: 700;
-      padding: 11px 8px;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: var(--shadow);
     }
 
-    .btn-undo:disabled {
+    .btn-undo:disabled,
+    .btn-redo:disabled {
       opacity: 0.4;
       cursor: default;
     }
 
     .btn-draft {
-      flex: 1;
+      flex: 1.05;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--a-color);
-      font-family: inherit;
-      font-size: 13.5px;
       font-weight: 800;
-      padding: 11px 8px;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: var(--shadow);
     }
 
     .btn-draft:disabled {
@@ -918,17 +929,12 @@
     }
 
     .btn-finish {
-      flex: 1.5;
+      flex: 1.25;
       background: var(--text);
       border: none;
       color: var(--bg);
-      font-family: inherit;
-      font-size: 13.5px;
       font-weight: 800;
-      padding: 11px 10px;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: var(--shadow);
+      padding: 8px 6px;
     }
 
     .btn-finish:disabled {
@@ -939,6 +945,21 @@
     .btn-finish.confirming {
       background: var(--success);
       color: #ffffff;
+      font-size: 11.5px;
+      padding: 4px 6px;
+      white-space: normal;
+      word-break: keep-all;
+    }
+
+    @media (max-width: 340px) {
+      .btn-undo,
+      .btn-redo,
+      .btn-draft,
+      .btn-finish {
+        font-size: 12px;
+        padding-left: 2px;
+        padding-right: 2px;
+      }
     }
 
     /* Today Summary Bar */
@@ -1862,7 +1883,8 @@
 
     <!-- Action Buttons -->
     <div class="actions-row">
-      <button class="btn-undo" id="undoBtn" type="button" disabled>방금 취소</button>
+      <button class="btn-undo" id="undoBtn" type="button" disabled>뒤로</button>
+      <button class="btn-redo" id="redoBtn" type="button" disabled>앞으로</button>
       <button class="btn-draft" id="draftBtn" type="button" disabled>임시저장</button>
       <button class="btn-finish" id="finishBtn" type="button" disabled>상차 완료</button>
     </div>
@@ -2039,6 +2061,8 @@
       truckOrder: 'current_truck_order',
       containerType: 'current_container_type',
       actionStack: 'action_stack',
+      undoStack: 'undo_stack',
+      redoStack: 'redo_stack',
       drafts: 'drafts_log',
       history: 'history_log',
       trash: 'trash_log'
@@ -2049,6 +2073,52 @@
       { aj: 'rem_2_aj_count', kpp: 'rem_2_kpp_count', wood: 'rem_2_wood_count', etc: 'rem_2_etc_count', store: 'rem_2_store' },
       { aj: 'rem_3_aj_count', kpp: 'rem_3_kpp_count', wood: 'rem_3_wood_count', etc: 'rem_3_etc_count', store: 'rem_3_store' }
     ];
+
+    const COUNTER_FIELDS = ['countA', 'countB', 'countW', 'importCount', 'stack3Count', 'stack1Count', 'equipCount', 'twoTagCount', 'cmlCount'];
+    const COUNTER_FIELD_BY_ACTION = {
+      A: 'countA',
+      B: 'countB',
+      W: 'countW',
+      IMPORT: 'importCount',
+      STACK3: 'stack3Count',
+      STACK1: 'stack1Count',
+      EQUIP: 'equipCount',
+      TWOTAG: 'twoTagCount',
+      CML: 'cmlCount'
+    };
+    const COUNTER_LS_KEYS = {
+      countA: KEYS.countA,
+      countB: KEYS.countB,
+      countW: KEYS.countW,
+      importCount: KEYS.importCount,
+      stack3Count: KEYS.stack3Count,
+      stack1Count: KEYS.stack1Count,
+      equipCount: KEYS.equipCount,
+      twoTagCount: KEYS.twoTagCount,
+      cmlCount: KEYS.cmlCount
+    };
+    const HISTORY_LIMIT = 100;
+
+    function normalizeHistoryEntry(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const entry = {};
+      COUNTER_FIELDS.forEach(f => {
+        const n = parseInt(raw[f], 10);
+        entry[f] = Number.isFinite(n) && n > 0 ? n : 0;
+      });
+      entry.actionStack = Array.isArray(raw.actionStack) ? raw.actionStack.filter(x => typeof x === 'string') : [];
+      return entry;
+    }
+
+    function loadHistoryStack(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(normalizeHistoryEntry).filter(Boolean).slice(-HISTORY_LIMIT);
+      } catch {
+        return [];
+      }
+    }
 
     const savedNameA = localStorage.getItem(KEYS.nameA);
     const savedNameB = localStorage.getItem(KEYS.nameB);
@@ -2079,6 +2149,8 @@
           return [];
         }
       })(),
+      undoStack: loadHistoryStack(KEYS.undoStack),
+      redoStack: loadHistoryStack(KEYS.redoStack),
       drafts: (() => {
         try {
           const parsed = JSON.parse(localStorage.getItem(KEYS.drafts) || '[]');
@@ -2149,6 +2221,7 @@
       countTwoTag: document.getElementById('countTwoTag'),
       etcMemoInput: document.getElementById('etcMemoInput'),
       undoBtn: document.getElementById('undoBtn'),
+      redoBtn: document.getElementById('redoBtn'),
       draftBtn: document.getElementById('draftBtn'),
       finishBtn: document.getElementById('finishBtn'),
       draftsCard: document.getElementById('draftsCard'),
@@ -2436,19 +2509,8 @@
       el.finishBtn.disabled = currentSum <= 0 && state.equipCount <= 0 && state.twoTagCount <= 0;
       el.draftBtn.disabled = !hasAnyData;
 
-      const undoMap = {
-        A: state.countA,
-        B: state.countB,
-        W: state.countW,
-        IMPORT: state.importCount,
-        STACK3: state.stack3Count,
-        STACK1: state.stack1Count,
-        EQUIP: state.equipCount,
-        TWOTAG: state.twoTagCount,
-        CML: state.cmlCount
-      };
-      const hasUndoable = state.actionStack.some(act => (undoMap[act] || 0) > 0);
-      el.undoBtn.disabled = !hasUndoable;
+      el.undoBtn.disabled = state.undoStack.length === 0;
+      el.redoBtn.disabled = state.redoStack.length === 0;
 
       // Render Drafts
       el.draftsCount.textContent = state.drafts.length;
@@ -2574,6 +2636,7 @@
       if (navigator.vibrate) {
         try { navigator.vibrate(25); } catch {}
       }
+      pushUndoState();
       if (type === 'A') {
         state.countA += 1;
         localStorage.setItem(KEYS.countA, String(state.countA));
@@ -2609,33 +2672,11 @@
     }
 
     function subCount(type) {
-      if (type === 'A' && state.countA > 0) {
-        state.countA -= 1;
-        localStorage.setItem(KEYS.countA, String(state.countA));
-      } else if (type === 'B' && state.countB > 0) {
-        state.countB -= 1;
-        localStorage.setItem(KEYS.countB, String(state.countB));
-      } else if (type === 'W' && state.countW > 0) {
-        state.countW -= 1;
-        localStorage.setItem(KEYS.countW, String(state.countW));
-      } else if (type === 'IMPORT' && state.importCount > 0) {
-        state.importCount -= 1;
-        localStorage.setItem(KEYS.importCount, String(state.importCount));
-      } else if (type === 'STACK3' && state.stack3Count > 0) {
-        state.stack3Count -= 1;
-        localStorage.setItem(KEYS.stack3Count, String(state.stack3Count));
-      } else if (type === 'STACK1' && state.stack1Count > 0) {
-        state.stack1Count -= 1;
-        localStorage.setItem(KEYS.stack1Count, String(state.stack1Count));
-      } else if (type === 'EQUIP' && state.equipCount > 0) {
-        state.equipCount -= 1;
-        localStorage.setItem(KEYS.equipCount, String(state.equipCount));
-      } else if (type === 'TWOTAG' && state.twoTagCount > 0) {
-        state.twoTagCount -= 1;
-        localStorage.setItem(KEYS.twoTagCount, String(state.twoTagCount));
-      } else if (type === 'CML' && state.cmlCount > 0) {
-        state.cmlCount -= 1;
-        localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
+      const field = COUNTER_FIELD_BY_ACTION[type];
+      if (field && state[field] > 0) {
+        pushUndoState();
+        state[field] -= 1;
+        localStorage.setItem(COUNTER_LS_KEYS[field], String(state[field]));
       }
       resetFinishConfirm();
       render();
@@ -2645,6 +2686,60 @@
       clearTimeout(finishConfirmTimer);
       el.finishBtn.classList.remove('confirming');
       el.finishBtn.textContent = '상차 완료';
+    }
+
+    function captureHistoryState() {
+      const snap = {};
+      COUNTER_FIELDS.forEach(f => { snap[f] = state[f]; });
+      snap.actionStack = state.actionStack.slice();
+      return snap;
+    }
+
+    function saveHistoryStacks() {
+      localStorage.setItem(KEYS.undoStack, JSON.stringify(state.undoStack));
+      localStorage.setItem(KEYS.redoStack, JSON.stringify(state.redoStack));
+    }
+
+    function clearRedoStack() {
+      if (state.redoStack.length === 0) return;
+      state.redoStack = [];
+      localStorage.setItem(KEYS.redoStack, '[]');
+      if (el.redoBtn) el.redoBtn.disabled = true;
+    }
+
+    function pushUndoState() {
+      state.undoStack.push(captureHistoryState());
+      if (state.undoStack.length > HISTORY_LIMIT) state.undoStack.shift();
+      state.redoStack = [];
+      saveHistoryStacks();
+    }
+
+    function applyHistoryState(entry) {
+      const snap = normalizeHistoryEntry(entry);
+      if (!snap) return;
+      COUNTER_FIELDS.forEach(f => {
+        state[f] = snap[f];
+        localStorage.setItem(COUNTER_LS_KEYS[f], String(snap[f]));
+      });
+      state.actionStack = snap.actionStack.slice();
+      localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
+      resetFinishConfirm();
+    }
+
+    function buildUndoStackFromActionStack(actionStack) {
+      const stack = Array.isArray(actionStack) ? actionStack : [];
+      const working = {};
+      COUNTER_FIELDS.forEach(f => { working[f] = state[f]; });
+      const reversed = [];
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const field = COUNTER_FIELD_BY_ACTION[stack[i]];
+        if (!field) continue;
+        if (working[field] > 0) {
+          working[field] -= 1;
+          reversed.push(Object.assign({}, working, { actionStack: stack.slice(0, i) }));
+        }
+      }
+      return reversed.reverse();
     }
 
     function snapshotCurrent() {
@@ -2688,6 +2783,8 @@
       state.twoTagCount = 0;
       state.etcMemo = '';
       state.actionStack = [];
+      state.undoStack = [];
+      state.redoStack = [];
       if (resetContainer) {
         state.containerName = '';
         state.storeName = '';
@@ -2709,6 +2806,8 @@
       localStorage.setItem(KEYS.twoTagCount, '0');
       localStorage.setItem(KEYS.etcMemo, '');
       localStorage.setItem(KEYS.actionStack, '[]');
+      localStorage.setItem(KEYS.undoStack, '[]');
+      localStorage.setItem(KEYS.redoStack, '[]');
     }
 
     window.resumeDraft = function(idx) {
@@ -2735,6 +2834,8 @@
       state.twoTagCount = Number(draft.twoTagCount) || 0;
       state.etcMemo = draft.etcMemo || '';
       state.actionStack = Array.isArray(draft.actionStack) ? draft.actionStack : [];
+      state.redoStack = [];
+      state.undoStack = buildUndoStackFromActionStack(state.actionStack);
 
       localStorage.setItem(KEYS.drafts, JSON.stringify(state.drafts));
       localStorage.setItem(KEYS.containerName, state.containerName);
@@ -2752,6 +2853,8 @@
       localStorage.setItem(KEYS.cmlCount, String(state.cmlCount));
       localStorage.setItem(KEYS.etcMemo, state.etcMemo);
       localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
+      localStorage.setItem(KEYS.undoStack, JSON.stringify(state.undoStack));
+      localStorage.setItem(KEYS.redoStack, JSON.stringify(state.redoStack));
 
       showToast(`${state.containerName} 이어서 진행합니다`);
       render();
@@ -2960,35 +3063,29 @@
     el.etcMemoInput.addEventListener('input', (e) => {
       state.etcMemo = e.target.value;
       localStorage.setItem(KEYS.etcMemo, state.etcMemo);
+      clearRedoStack();
     });
 
     el.undoBtn.addEventListener('click', () => {
-      const countMap = {
-        A: () => state.countA,
-        B: () => state.countB,
-        W: () => state.countW,
-        IMPORT: () => state.importCount,
-        STACK3: () => state.stack3Count,
-        STACK1: () => state.stack1Count,
-        EQUIP: () => state.equipCount,
-        TWOTAG: () => state.twoTagCount,
-        CML: () => state.cmlCount
-      };
-      let popped = null;
-      while (state.actionStack.length > 0) {
-        const candidate = state.actionStack.pop();
-        if (countMap[candidate] && countMap[candidate]() > 0) {
-          popped = candidate;
-          break;
-        }
-      }
-      localStorage.setItem(KEYS.actionStack, JSON.stringify(state.actionStack));
-      if (!popped) {
-        render();
-        return;
-      }
-      subCount(popped);
-      showToast('이전 입력을 취소했어요');
+      if (state.undoStack.length === 0) return;
+      const prev = state.undoStack.pop();
+      state.redoStack.push(captureHistoryState());
+      if (state.redoStack.length > HISTORY_LIMIT) state.redoStack.shift();
+      saveHistoryStacks();
+      applyHistoryState(prev);
+      showToast('이전 상태로 되돌렸어요');
+      render();
+    });
+
+    el.redoBtn.addEventListener('click', () => {
+      if (state.redoStack.length === 0) return;
+      const next = state.redoStack.pop();
+      state.undoStack.push(captureHistoryState());
+      if (state.undoStack.length > HISTORY_LIMIT) state.undoStack.shift();
+      saveHistoryStacks();
+      applyHistoryState(next);
+      showToast('다시 적용했어요');
+      render();
     });
 
     el.draftBtn.addEventListener('click', () => {
@@ -3130,6 +3227,7 @@
       }
       slot[field] = Math.max(0, (slot[field] || 0) + delta);
       localStorage.setItem(rk[field], String(slot[field]));
+      clearRedoStack();
       render();
     }
 
@@ -3149,6 +3247,7 @@
           if (slot && rk) {
             slot.store = (slot.store === val) ? '' : val;
             localStorage.setItem(rk.store, slot.store);
+            clearRedoStack();
             render();
           }
           el.remStoreModal.classList.remove('open');
@@ -3161,6 +3260,7 @@
       if (activeRemStoreSlot >= 0 && state.remSlots[activeRemStoreSlot]) {
         state.remSlots[activeRemStoreSlot].store = '';
         localStorage.setItem(REM_KEYS[activeRemStoreSlot].store, '');
+        clearRedoStack();
         render();
       }
       el.remStoreModal.classList.remove('open');
@@ -3206,6 +3306,7 @@
         localStorage.setItem(rk.kpp, '0');
         localStorage.setItem(rk.wood, '0');
         localStorage.setItem(rk.etc, '0');
+        clearRedoStack();
         showToast(`미출고 팔레트 #${idx + 1}을 초기화했어요`);
         render();
         return;
@@ -3294,6 +3395,11 @@
     el.renameModal.addEventListener('click', (e) => {
       if (e.target === el.renameModal) el.renameModal.classList.remove('open');
     });
+
+    // 기존 actionStack 기반 되돌리기 기록을 새 뒤로/앞으로 스택으로 이어받는다.
+    if (localStorage.getItem(KEYS.undoStack) === null && state.undoStack.length === 0 && state.actionStack.length > 0) {
+      state.undoStack = buildUndoStackFromActionStack(state.actionStack);
+    }
 
     purgeTrash();
     render();
